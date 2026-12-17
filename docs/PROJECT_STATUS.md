@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 1, Project Setup ✅ → next: Phase 2, Authentication
-**Overall progress:** Design 100% · Build: setup done
+**Current phase:** Phase 2, Authentication ✅ → next: Phase 3, Pantry
+**Overall progress:** Design 100% · Build: setup + auth done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -16,7 +16,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 |----|--------------------------------------------|--------|----------------------------------------|
 | 0  | Planning & design docs                     | ✅     | Features, architecture, database, API   |
 | 1  | Project setup (server + client scaffold)   | ✅     | Atlas connection pending your `MONGO_URI` |
-| 2  | Authentication                             | ⏳     | signup, login, logout, reset, change pw |
+| 2  | Authentication                             | ✅     | 24 auth/users tests pass               |
 | 3  | Pantry: grocery CRUD                       | ⏳     |                                        |
 | 4  | Expiry tracking & reminders                | ⏳     | status colours, summary, bell, login pop-up |
 | 5  | AI recipes: Gemini generation              | ⏳     |                                        |

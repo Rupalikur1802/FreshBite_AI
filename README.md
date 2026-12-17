@@ -60,3 +60,7 @@ npm run build
 The production frontend build is generated in `client/dist`.
 
 **Note:** The application checks the required environment variables when the server starts. Make sure your `.env` file is configured before running it. The database status will show as disconnected until a valid MongoDB connection is configured.
+
+## Progress
+- ✅ Project setup
+- ✅ Authentication: register, login, logout (all devices), forgot/reset password, change password, profile settings. Without `RESEND_API_KEY`, reset links are printed in the server console.
