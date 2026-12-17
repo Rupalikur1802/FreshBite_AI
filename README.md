@@ -1,0 +1,9 @@
+## FreshBite AI – Smart Kitchen & Food Waste Reducer
+
+problem statement -
+    people ofter forget which groceries they have purchased , forget food expiry dates , throw away food that could have been used , struggle to decide what to cook with avaliable 
+Solution - 
+    help users to track their groceries , identify ingredients , nearing expiry and discover recipes using ingredients they aleady have 
+
+1. features - 
+     Registration , Login, Add Grocery Items,  Expiry Tracking, AI Recipe Suggestions(Using RAG), 
