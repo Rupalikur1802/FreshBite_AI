@@ -9,6 +9,8 @@ import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Settings from './pages/Settings.jsx';
+import Groceries from './pages/Groceries.jsx';
+import GroceryForm from './pages/GroceryForm.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -27,6 +29,9 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/groceries" element={<Groceries />} />
+          <Route path="/groceries/new" element={<GroceryForm />} />
+          <Route path="/groceries/:id/edit" element={<GroceryForm />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />
