@@ -11,3 +11,5 @@ Solution -
     Tech Stack, System Overview, Backend Structure, Frontend Structure, Database Design(understanding), Authentication, API Routes(understanding).
 3. Database design - 
     Database Overview, Collections, Entity Relationships, User Data Isolation, Indexing, Data Validation, Delete Rules, Seed Data, Database Optimization.
+4. API design - 
+    API Conventions, Response Format, Error Handling, Authentication, Auth Routes, User Routes, Grocery Routes, Expiry & Notifications, Recipe Routes, Health Check
