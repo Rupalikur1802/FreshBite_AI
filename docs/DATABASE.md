@@ -86,7 +86,7 @@ When a new reset is requested, delete the user's older unused tokens.
 | `quantity`       | Number   | required, > 0                                             |
 | `unit`           | String   | enum `pcs, kg, g, L, ml, dozen, pack`                     |
 | `category`       | String   | enum `vegetables, fruits, dairy, meat_seafood, grains_bakery, beverages, snacks, spices_condiments, frozen, other` |
-| `expiryDate`     | Date     | required; stored as the **start of that day in the user's timezone**, saved in UTC |
+| `expiryDate`     | Date     | required; a calendar date stored as **UTC midnight of that date** (e.g. `2026-12-19T00:00:00Z`). It does not shift if the user changes timezone |
 | `status`         | String   | enum `active, used, discarded`, default `active`          |
 | `statusChangedAt`| Date     | set when marked used/discarded (future waste stats)       |
 | `notes`          | String   | optional, ≤ 200 chars                                     |
@@ -98,14 +98,15 @@ When a new reset is requested, delete the user's older unused tokens.
 | `{ userId: 1, category: 1 }`            | category filter                          |
 | `{ userId: 1, normalizedName: 1 }`      | duplicate check, pantry search           |
 
-**Derived (not stored)** in the user's timezone:
+**Derived (not stored):** `today` = today's calendar date **in the user's timezone**, as UTC midnight of that date.
 ```
-daysLeft = startOfDay(expiryDate) − startOfDay(today)
+daysLeft = expiryDate − today   (in whole days)
 daysLeft < 0   → expired         (red)
 0 ≤ daysLeft ≤ 3 → expiring_soon (orange)
 daysLeft > 3   → fresh           (green)
 ```
-Example "expiring soon" query: `{ userId, status: "active", expiryDate: { $gte: todayStart, $lt: todayStart + 4d } }`.
+Example "expiring soon" query: `{ userId, status: "active", expiryDate: { $gte: today, $lt: today + 4d } }`.
+Implemented in `server/src/shared/utils/dates.js`.
 
 ### 3.4 `notifications`
 

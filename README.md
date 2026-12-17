@@ -64,3 +64,4 @@ The production frontend build is generated in `client/dist`.
 ## Progress
 - ✅ Project setup
 - ✅ Authentication: register, login, logout (all devices), forgot/reset password, change password, profile settings. Without `RESEND_API_KEY`, reset links are printed in the server console.
+- ✅ Pantry: add, edit, mark used/discarded, restore and delete groceries; fresh / expiring soon / expired badges; search, filters and sorting.

@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 2, Authentication ✅ → next: Phase 3, Pantry
-**Overall progress:** Design 100% · Build: setup + auth done
+**Current phase:** Phase 3, Pantry ✅ → next: Phase 4, Expiry & Reminders
+**Overall progress:** Design 100% · Build: setup + auth + pantry done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -17,7 +17,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 0  | Planning & design docs                     | ✅     | Features, architecture, database, API   |
 | 1  | Project setup (server + client scaffold)   | ✅     | Atlas connection pending your `MONGO_URI` |
 | 2  | Authentication                             | ✅     | 24 auth/users tests pass               |
-| 3  | Pantry: grocery CRUD                       | ⏳     |                                        |
+| 3  | Pantry: grocery CRUD                       | ✅     | 32 pantry tests pass (incl. data isolation) |
 | 4  | Expiry tracking & reminders                | ⏳     | status colours, summary, bell, login pop-up |
 | 5  | AI recipes: Gemini generation              | ⏳     |                                        |
 | 6  | Search: hybrid BM25 + vector               | ⏳     | Atlas Search + Vector Search indexes   |
@@ -57,12 +57,13 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] Frontend: Register, Login, Forgot, Reset, Settings pages; AuthContext; ProtectedRoute / PublicOnlyRoute; header
 - [x] Tests for auth flows (`tests/auth.test.js` 20, `tests/users.test.js` 4, in-memory MongoDB)
 
-### Phase 3: Pantry ⏳
-- [ ] GroceryItem model + indexes
-- [ ] CRUD endpoints + status (used / discarded / undo)
-- [ ] Computed `expiryStatus` / `daysLeft` (user timezone)
-- [ ] Filters, sort, pagination, name search
-- [ ] Frontend: Groceries list, Add/Edit form, category dropdowns
+### Phase 3: Pantry ✅
+- [x] GroceryItem model + indexes, `normalizedName` (singular/plural matching)
+- [x] CRUD endpoints + status (used / discarded / undo), `meta/categories`
+- [x] Computed `expiryStatus` / `daysLeft` (user timezone)
+- [x] Filters, sort, pagination, name search
+- [x] Frontend: Groceries page (tabs, search, category, sort, pages), item cards with colour badges, Add/Edit form, nav link, dashboard shortcuts
+- [x] Tests: `tests/pantry.test.js` 32 (CRUD, status, data isolation, expiry boundaries, timezone, filters)
 
 ### Phase 4: Expiry & Reminders ⏳
 - [ ] `/groceries/summary`
@@ -110,6 +111,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | `bcryptjs` instead of `bcrypt` (no native build; npm script policy blocked bcrypt's install) |
 | 2026-12-17 | `POST /auth/logout` does not require a valid login, so an expired cookie can still be cleared |
 | 2026-12-17 | Tests use `mongodb-memory-server` (no Atlas needed to run `npm test`) |
+| 2026-12-17 | `expiryDate` stored as UTC midnight of the calendar date; "today" computed in the user's timezone (DATABASE.md §3.3 updated) |
+| 2026-12-17 | Groceries list accepts `status=inactive` (used + discarded) for the Used/Discarded tab (API.md §5 updated) |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -123,7 +126,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
-- Client JS bundle is **588 kB** (178 kB gzipped), up from 341 kB in Phase 1; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
+- Client JS bundle is **619 kB** (184 kB gzipped), up from 341 kB in Phase 1 and 588 kB in Phase 2; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
 - Resend's default sender (`onboarding@resend.dev`) only delivers to the Resend account owner's email until a domain is verified.
 
 ## 6. Session Log
@@ -134,3 +137,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Phase 1 setup: server + client scaffolded, dependencies installed, client build OK |
 | 2026-12-17 | Merged server + client packages, scripts and `.env` into the project root; tests kept in root `tests/` (3/3 pass), build OK |
 | 2026-12-17 | Phase 2 authentication: users + auth modules, 5 auth pages, tests 27/27 pass, build OK |
+| 2026-12-17 | Phase 3 pantry: pantry module, Groceries page + Add/Edit form, tests 59/59 pass, build OK |

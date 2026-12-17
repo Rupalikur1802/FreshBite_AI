@@ -201,7 +201,7 @@ Errors: `401 INVALID_CREDENTIALS` (wrong current password), `400`.
 ### GET `/groceries` 🔒
 | Query          | Values                                              | Default       |
 |----------------|-----------------------------------------------------|---------------|
-| `status`       | `active`, `used`, `discarded`, `all`                | `active`      |
+| `status`       | `active`, `used`, `discarded`, `inactive` (used + discarded), `all` | `active` |
 | `expiryStatus` | `fresh`, `expiring_soon`, `expired`                 | (all)         |
 | `category`     | category enum                                       | (all)         |
 | `q`            | text search on name                                 |               |
