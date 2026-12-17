@@ -15,3 +15,10 @@ export function getErrorMessage(err) {
     'Something went wrong'
   );
 }
+
+// { email: 'Invalid email', ... } from the API's validation `details`.
+export function getFieldErrors(err) {
+  const details = err?.response?.data?.error?.details;
+  if (!Array.isArray(details)) return {};
+  return Object.fromEntries(details.map((d) => [d.field, d.message]));
+}
