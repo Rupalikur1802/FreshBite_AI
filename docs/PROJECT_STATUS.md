@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 3, Pantry ✅ → next: Phase 4, Expiry & Reminders
-**Overall progress:** Design 100% · Build: setup + auth + pantry done
+**Current phase:** Phase 4, Expiry & Reminders ✅ → next: Phase 5, AI Recipes
+**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -18,7 +18,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 1  | Project setup (server + client scaffold)   | ✅     | Atlas connection pending your `MONGO_URI` |
 | 2  | Authentication                             | ✅     | 24 auth/users tests pass               |
 | 3  | Pantry: grocery CRUD                       | ✅     | 32 pantry tests pass (incl. data isolation) |
-| 4  | Expiry tracking & reminders                | ⏳     | status colours, summary, bell, login pop-up |
+| 4  | Expiry tracking & reminders                | ✅     | 21 expiry tests pass (incl. data isolation) |
 | 5  | AI recipes: Gemini generation              | ⏳     |                                        |
 | 6  | Search: hybrid BM25 + vector               | ⏳     | Atlas Search + Vector Search indexes   |
 | 7  | Recipe seeding pipeline                    | ⏸️     | deferred: seed later, design ready      |
@@ -65,10 +65,11 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] Frontend: Groceries page (tabs, search, category, sort, pages), item cards with colour badges, Add/Edit form, nav link, dashboard shortcuts
 - [x] Tests: `tests/pantry.test.js` 32 (CRUD, status, data isolation, expiry boundaries, timezone, filters)
 
-### Phase 4: Expiry & Reminders ⏳
-- [ ] `/groceries/summary`
-- [ ] Notification model + sync / list / read / read-all
-- [ ] Frontend: dashboard cards, colour badges, bell icon, once-a-day login pop-up
+### Phase 4: Expiry & Reminders ✅
+- [x] `/groceries/summary` (counts + 5 expiring / 5 expired)
+- [x] Notification model (unique per item/type/day, 30-day TTL) + sync (with stale-reminder cleanup) / list / read / read-all
+- [x] Frontend: dashboard count cards + "Use these first", bell icon with unread badge, once-a-day login pop-up
+- [x] Tests: `tests/expiry.test.js` 21 (summary, sync + cleanup, new day, list, read, isolation, wording)
 
 ### Phase 5: AI Recipes ⏳
 - [ ] Gemini client (Flash-Lite via `GEMINI_MODEL`, structured JSON output)
@@ -113,6 +114,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Tests use `mongodb-memory-server` (no Atlas needed to run `npm test`) |
 | 2026-12-17 | `expiryDate` stored as UTC midnight of the calendar date; "today" computed in the user's timezone (DATABASE.md §3.3 updated) |
 | 2026-12-17 | Groceries list accepts `status=inactive` (used + discarded) for the Used/Discarded tab (API.md §5 updated) |
+| 2026-12-17 | Reminder sync replaces yesterday's unread reminders with today's and drops ones for used/deleted/changed items, so the bell shows one current reminder per item; read ones kept 30 days (API.md §6 updated) |
+| 2026-12-17 | Login pop-up checks once per user per day (`localStorage`), even if nothing was expiring at that moment |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -126,7 +129,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
-- Client JS bundle is **619 kB** (184 kB gzipped), up from 341 kB in Phase 1 and 588 kB in Phase 2; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
+- Client JS bundle is **638 kB** (187 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
 - Resend's default sender (`onboarding@resend.dev`) only delivers to the Resend account owner's email until a domain is verified.
 
 ## 6. Session Log
@@ -138,3 +141,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Merged server + client packages, scripts and `.env` into the project root; tests kept in root `tests/` (3/3 pass), build OK |
 | 2026-12-17 | Phase 2 authentication: users + auth modules, 5 auth pages, tests 27/27 pass, build OK |
 | 2026-12-17 | Phase 3 pantry: pantry module, Groceries page + Add/Edit form, tests 59/59 pass, build OK |
+| 2026-12-17 | Phase 4 reminders: expiry module, dashboard counts, bell, login pop-up, tests 80/80 pass, build OK |
