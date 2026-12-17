@@ -1,0 +1,261 @@
+# FreshBite AI: System Architecture
+
+> Companion to [FEATURES.md](FEATURES.md). Deployment is out of scope for now.
+
+## 1. Tech Stack
+
+| Layer            | Choice                                                     |
+|------------------|------------------------------------------------------------|
+| Frontend         | React.js (Vite) + Tailwind CSS, React Router, Axios        |
+| Backend          | Node.js + Express.js                                       |
+| Architecture     | Modular monolith                                           |
+| Database         | MongoDB Atlas (data, Atlas Search for BM25, Atlas Vector Search) |
+| Embeddings       | Gemini `gemini-embedding-001`, **1536 dims**, cosine        |
+| Recipe generation| Gemini Flash-Lite (free tier); model name set via `GEMINI_MODEL` env var |
+| Email            | Resend (password reset)                                    |
+| Auth             | JWT in an **httpOnly cookie**, bcrypt password hashing     |
+
+## 2. High-Level Diagram
+
+```
+┌──────────────────────────┐        HTTPS (cookie: token)        ┌──────────────────────────────────────┐
+│  React + Tailwind (SPA)  │ ───────────────────────────────────▶│        Express Modular Monolith      │
+│  pages · components      │◀─────────────────────────────────── │                                      │
+│  AuthContext · bell UI   │              JSON                   │  shared: config, db, auth middleware,│
+└──────────────────────────┘                                     │  validation, errors, rate limit      │
+                                                                 │ ┌──────┐┌──────┐┌──────┐┌──────────┐ │
+                                                                 │ │ auth ││pantry││expiry││ recipes  │ │
+                                                                 │ └──┬───┘└──┬───┘└──┬───┘└────┬─────┘ │
+                                                                 └────┼───────┼───────┼─────────┼───────┘
+                                                                      │       │       │         │
+                                       ┌──────────────────────────────▼───────▼───────▼──┐   ┌──▼───────────┐
+                                       │                MongoDB Atlas                    │   │  Gemini API  │
+                                       │  users · password_resets · groceries · recipes  │   │ embeddings + │
+                                       │  Atlas Search (BM25) · Vector Search (cosine)   │   │ Flash-Lite   │
+                                       └─────────────────────────────────────────────────┘   └──────────────┘
+                                                      auth ──▶ Resend (reset emails)
+```
+
+## 3. Modular Monolith Layout
+
+```
+server/src/
+├── app.js                 # express app, middleware, mounts module routers
+├── server.js              # starts http server, connects DB
+├── shared/
+│   ├── config/            # env loading + validation
+│   ├── db/                # mongoose connection
+│   ├── middleware/        # requireAuth, errorHandler, rateLimit, validate
+│   ├── utils/             # AppError, asyncHandler, date/timezone helpers
+│   └── ai/                # gemini client (embed, generate), vector normalize
+└── modules/
+    ├── auth/              # signup, login, logout, me, forgot/reset password
+    ├── pantry/            # grocery CRUD, search
+    ├── expiry/            # status computation, reminders/notifications
+    └── recipes/           # hybrid search, AI generation, saved recipes
+        each module: routes.js · controller.js · service.js · repository.js · model.js · validation.js · index.js
+```
+
+**Module rules**
+1. A module exposes only what it exports from `index.js` (its router + service functions).
+2. Modules never import another module's `model` or `repository`. They call its **service**.
+   (e.g. `recipes` calls `pantry.service.getActiveItems(userId)`.)
+3. Flow inside a module: `routes → controller (HTTP only) → service (business logic) → repository (DB)`.
+
+```
+client/src/
+├── api/          # axios instance (withCredentials: true) + per-module calls
+├── context/      # AuthContext (current user), NotificationContext
+├── components/   # Navbar, NotificationBell, ItemCard, StatusBadge, RecipeCard, ...
+├── pages/        # Register, Login, ForgotPassword, ResetPassword, Dashboard, Groceries, ItemForm, Recipes
+├── routes/       # ProtectedRoute, PublicOnlyRoute
+└── App.jsx
+```
+
+## 4. Per-User Data Isolation (Multi-Tenancy)
+
+Every customer sees **only their own data**.
+
+- Every user-owned document has a required, indexed `userId`.
+- `userId` comes **only from the verified JWT** (`req.user.id`). It is never read from the body, query or params.
+- Repositories always scope queries: `findOne({ _id, userId })`, `updateOne({ _id, userId }, ...)`.
+  A request for another user's item returns **404** (not 403), so nothing leaks.
+- Atlas Search and Vector Search queries include a `userId` filter for user-owned collections.
+- Shared, non-user data (a seeded recipe library, if any) is marked `isPublic: true`.
+
+## 5. Authentication & Session Design
+
+**Session model:** one JWT stored in an httpOnly cookie.
+
+| Item            | Decision                                                                 |
+|-----------------|--------------------------------------------------------------------------|
+| Cookie          | name `token`, `httpOnly`, `sameSite: 'lax'`, `secure` in production, `maxAge` 7 days |
+| JWT payload     | `{ sub: userId, tv: tokenVersion }`, signed with `JWT_SECRET`, expires in 7d |
+| Revocation      | `users.tokenVersion`. Password reset (or "logout all devices") increments it, so all old tokens become invalid |
+| `requireAuth`   | read cookie → verify JWT → load user → check `tv === user.tokenVersion` → `req.user` |
+| Passwords       | bcrypt cost 12; min 8 chars with a letter and a number; never returned in responses (`select: false`) |
+| Brute force     | rate limit on `/login`, `/signup`, `/forgot-password` (e.g. 5–10 req / 15 min per IP) |
+| CSRF            | `sameSite: 'lax'` + all state changes via POST/PUT/PATCH/DELETE with JSON + strict CORS origin |
+| Hardening       | `helmet`, CORS `origin: CLIENT_URL, credentials: true`, request validation (zod) |
+
+### Flows
+
+**Signup** `POST /api/auth/signup` → validate → reject duplicate email → hash → create user → set cookie → return user.
+
+**Login** `POST /api/auth/login` → find by email → bcrypt compare → the same generic error for a wrong email or a wrong password → set cookie → return user.
+
+**Logout** `POST /api/auth/logout` → clear cookie.
+
+**Current user** `GET /api/auth/me` → returns user (frontend calls this on load to restore the session).
+
+**Forgot password** `POST /api/auth/forgot-password { email }`
+1. Always respond `200 "If that email exists, a reset link was sent"` (no account enumeration).
+2. If the user exists: generate a random 32-byte token, store **SHA-256 hash** + `expiresAt = now + 15 min` in `password_resets`.
+3. Send `CLIENT_URL/reset-password?token=...` via **Resend**.
+
+**Reset password** `POST /api/auth/reset-password { token, password }`
+1. Hash the token → find an unused, unexpired record → update password hash.
+2. Mark the token used, increment `tokenVersion` (logs out all devices), send confirmation email.
+
+## 6. Data Models
+
+```js
+User {
+  name, email (unique, lowercase), passwordHash (select:false),
+  timezone: String  // default "Asia/Kolkata"; can be set from browser at signup
+  tokenVersion: Number (default 0),
+  createdAt, updatedAt
+}
+
+PasswordReset {
+  userId, tokenHash (unique), expiresAt (TTL index), usedAt
+}
+
+GroceryItem {
+  userId (indexed), name, normalizedName, quantity, unit,
+  category (enum), expiryDate, status: 'active' | 'used',
+  createdAt, updatedAt
+}
+// indexes: { userId, expiryDate }, { userId, category }, { userId, status }
+
+Recipe {
+  userId (null for public library), isPublic: Boolean,
+  title, description, ingredients: [{ name, quantity }], steps: [String],
+  cookTimeMinutes, tags: [String],
+  searchText: String,          // title + ingredients + tags, used by BM25
+  embedding: [Number] (1536),  // used by vector search
+  source: 'ai' | 'seed', createdAt
+}
+
+Notification {            // reminder history for the bell
+  userId, groceryItemId, type: 'expiring_soon' | 'expired',
+  message, read: Boolean, dateKey: 'YYYY-MM-DD',
+  createdAt
+}
+// unique index: { userId, groceryItemId, type, dateKey } → no duplicates per day
+```
+
+## 7. Expiry Logic & Timezone
+
+- Expiry status is **computed, not stored**: `daysLeft = expiryDate − today` in the **user's timezone**.
+  - `daysLeft < 0` → **Expired** (red) · `0–3` → **Expiring Soon** (orange) · `> 3` → **Fresh** (green)
+- **Timezone: both.** One fixed default (`Asia/Kolkata`, from `DEFAULT_TIMEZONE`), overridden by the
+  user's own timezone if the browser sends it at signup. Dates are stored in UTC; "today" is worked out in the user's timezone.
+
+## 8. Reminders: Bell + Login Pop-up
+
+1. **When the user loads the dashboard** (and on login), `GET /api/notifications/sync` runs:
+   finds the user's expiring and expired items and upserts today's `Notification` docs (deduplicated by the unique index).
+   No cron job is needed for in-app alerts.
+2. **Bell icon** in the navbar: unread count badge. The dropdown lists reminders, each links to the item,
+   with "Mark all as read".
+3. **Login pop-up:** after login, if there are expiring or expired items, show a dismissible alert/modal once
+   per day (e.g. *"3 items expire within 3 days · 2 expired"*) with buttons **View Items** and **Get Recipes**.
+   "Shown today" is tracked in `localStorage` with today's date.
+
+| Method | Endpoint                          | Purpose                          |
+|--------|-----------------------------------|----------------------------------|
+| POST   | `/api/notifications/sync`         | generate today's reminders       |
+| GET    | `/api/notifications`              | list (latest first) + unread count |
+| PATCH  | `/api/notifications/:id/read`     | mark one read                    |
+| PATCH  | `/api/notifications/read-all`     | mark all read                    |
+
+## 9. Search: Hybrid BM25 + Cosine Similarity
+
+Two Atlas indexes on the `recipes` collection:
+
+```jsonc
+// Atlas Search index "recipes_text" (BM25)
+{ "mappings": { "dynamic": false, "fields": {
+    "searchText": { "type": "string" }, "title": { "type": "string" },
+    "userId": { "type": "objectId" }, "isPublic": { "type": "boolean" } } } }
+
+// Atlas Vector Search index "recipes_vector"
+{ "fields": [
+  { "type": "vector", "path": "embedding", "numDimensions": 1536, "similarity": "cosine" },
+  { "type": "filter", "path": "userId" },
+  { "type": "filter", "path": "isPublic" } ] }
+```
+
+**Query flow** (`recipes.service.hybridSearch(userId, queryText)`):
+1. **Keyword (BM25):** `$search` on `searchText` → top 20, scoped to `userId` or `isPublic`.
+2. **Meaning (cosine):** embed `queryText` with `gemini-embedding-001` (`outputDimensionality: 1536`,
+   `taskType: RETRIEVAL_QUERY`) → **L2-normalize** → `$vectorSearch` → top 20, same scope filter.
+3. **Merge with Reciprocal Rank Fusion:** `score = Σ 1 / (60 + rank)` across both lists, then de-duplicate and take the top N.
+
+Notes:
+- `gemini-embedding-001` defaults to 3072 dims; at 1536 the output is **not pre-normalized**, so we normalize
+  before storing **and** before querying.
+- Documents are embedded with `taskType: RETRIEVAL_DOCUMENT`.
+- Pantry item search (the groceries search box) uses simple BM25/regex only. No embeddings needed.
+
+## 10. AI Recipe Suggestion Flow
+
+```
+User clicks "Get Recipes"
+  → recipes.service.suggest(userId)
+     1. pantry.service.getActiveItems(userId)     // non-expired, status active
+     2. sort by daysLeft; expiring-soon items = "must use"
+     3. hybridSearch(userId, ingredient list)     // existing similar recipes as context (RAG)
+     4. Gemini Flash-Lite prompt: pantry + must-use items + retrieved recipes
+        → JSON output (responseSchema): [{ title, description, ingredientsUsed,
+          extraIngredients, cookTimeMinutes, steps[] }]
+     5. validate JSON → save recipes (with embeddings) for the user → return 3–5 suggestions
+```
+
+- Gemini API key exists **only on the server**.
+- Free-tier limits: rate-limit `/api/recipes/suggest` per user (e.g. 10/hour) and show a friendly
+  "Try again shortly" on a 429 from Gemini.
+- If the model fails, return the closest results from hybrid search alone.
+
+## 11. API Summary
+
+| Module        | Endpoints |
+|---------------|-----------|
+| auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `POST /forgot-password` · `POST /reset-password` |
+| pantry        | `GET/POST /api/groceries` · `GET/PUT/DELETE /api/groceries/:id` · `PATCH /api/groceries/:id/used` |
+| expiry        | `GET /api/groceries/summary` (counts) · notifications endpoints (section 8) |
+| recipes       | `POST /api/recipes/suggest` · `GET /api/recipes/search?q=` · `GET /api/recipes` (saved) |
+
+All except signup/login/forgot/reset require `requireAuth`.
+
+## 12. Environment Variables (`server/.env`, never committed)
+
+```
+PORT=5000
+CLIENT_URL=http://localhost:5173
+MONGO_URI=
+JWT_SECRET=
+JWT_EXPIRES_IN=7d
+GEMINI_API_KEY=
+GEMINI_MODEL=            # free Flash-Lite model, e.g. confirm current name in Google AI Studio
+GEMINI_EMBED_MODEL=gemini-embedding-001
+EMBED_DIMENSIONS=1536
+RESEND_API_KEY=
+EMAIL_FROM=
+DEFAULT_TIMEZONE=Asia/Kolkata
+```
+
+## 13. Open Items
+- **Recipe library seed:** start with an empty library (only AI-generated recipes saved per user), or seed a public dataset so hybrid search has data from day one?
+- **Deployment:** later. The cookie settings (`secure`, `sameSite: 'none'` for cross-site) will change at that point.
