@@ -63,6 +63,31 @@ export const setStatus = (userId, id, status) =>
 
 export const remove = async (userId, id) => (await GroceryItem.deleteOne({ _id: id, userId })).deletedCount > 0;
 
+// Counts of active items by expiry status (dashboard).
+export async function countByExpiry(userId, today) {
+  const soonEnd = addDays(today, EXPIRING_SOON_DAYS + 1);
+  const base = { userId, status: 'active' };
+  const [total, expired, expiringSoon] = await Promise.all([
+    GroceryItem.countDocuments(base),
+    GroceryItem.countDocuments({ ...base, expiryDate: { $lt: today } }),
+    GroceryItem.countDocuments({ ...base, expiryDate: { $gte: today, $lt: soonEnd } }),
+  ]);
+  return { total, expired, expiringSoon, fresh: total - expired - expiringSoon };
+}
+
+export const findExpiringSoon = (userId, today, limit = 0) =>
+  GroceryItem.find({ userId, status: 'active', expiryDate: { $gte: today, $lt: addDays(today, EXPIRING_SOON_DAYS + 1) } })
+    .sort({ expiryDate: 1, _id: 1 })
+    .limit(limit)
+    .lean();
+
+// Most recently expired first
+export const findExpired = (userId, today, limit = 0) =>
+  GroceryItem.find({ userId, status: 'active', expiryDate: { $lt: today } })
+    .sort({ expiryDate: -1, _id: 1 })
+    .limit(limit)
+    .lean();
+
 // Active, not-yet-expired items (for recipe suggestions).
 export const findActiveNotExpired = (userId, today) =>
   GroceryItem.find({ userId, status: 'active', expiryDate: { $gte: today } }).sort({ expiryDate: 1 }).lean();

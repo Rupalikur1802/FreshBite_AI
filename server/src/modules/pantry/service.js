@@ -87,3 +87,28 @@ export async function getActiveItems(user) {
 }
 
 export const getMeta = () => ({ categories: CATEGORIES, units: UNITS });
+
+const SUMMARY_LIST_LIMIT = 5;
+const brief = ({ id, name, daysLeft, expiryDate }) => ({ id, name, daysLeft, expiryDate });
+
+// Dashboard counts + short lists (docs/API.md §6).
+export async function getSummary(user) {
+  const t = today(user);
+  const [counts, soon, expired] = await Promise.all([
+    repo.countByExpiry(user.id, t),
+    repo.findExpiringSoon(user.id, t, SUMMARY_LIST_LIMIT),
+    repo.findExpired(user.id, t, SUMMARY_LIST_LIMIT),
+  ]);
+  return {
+    ...counts,
+    expiringSoonItems: soon.map((i) => brief(toDTO(i, t))),
+    expiredItems: expired.map((i) => brief(toDTO(i, t))),
+  };
+}
+
+// Every active item that is expiring soon or expired (for reminders).
+export async function getAlertItems(user) {
+  const t = today(user);
+  const [soon, expired] = await Promise.all([repo.findExpiringSoon(user.id, t), repo.findExpired(user.id, t)]);
+  return [...soon, ...expired].map((i) => toDTO(i, t));
+}
