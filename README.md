@@ -8,4 +8,6 @@ Solution -
 1. features - 
      Registration , Login, Add Grocery Items,  Expiry Tracking, AI Recipe Suggestions(Using RAG), 
 2. architecture - 
-    Tech Stack, System Overview, Backend Structure, Frontend Structure, Database Design(understanding), Authentication, API Routes(understanding)
+    Tech Stack, System Overview, Backend Structure, Frontend Structure, Database Design(understanding), Authentication, API Routes(understanding).
+3. Database design - 
+    Database Overview, Collections, Entity Relationships, User Data Isolation, Indexing, Data Validation, Delete Rules, Seed Data, Database Optimization.
