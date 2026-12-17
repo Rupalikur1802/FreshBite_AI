@@ -13,3 +13,15 @@ Solution -
     Database Overview, Collections, Entity Relationships, User Data Isolation, Indexing, Data Validation, Delete Rules, Seed Data, Database Optimization.
 4. API design - 
     API Conventions, Response Format, Error Handling, Authentication, Auth Routes, User Routes, Grocery Routes, Expiry & Notifications, Recipe Routes, Health Check
+5. Project setup ✅ - 
+    server (Express, modular monolith) + client (React, Vite, Tailwind), env config, health check.
+
+## Getting started
+Prerequisites: Node.js 20+, a MongoDB Atlas cluster.
+```
+npm run install:all
+copy server/.env.example → server/.env   (fill MONGO_URI, JWT_SECRET)
+copy client/.env.example → client/.env
+npm run dev        # server :5000, client :5173
+npm test           # server tests
+```

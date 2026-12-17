@@ -1,0 +1,125 @@
+# FreshBite AI: Project Status
+
+> The single place to see what is done, what is in progress and what comes next.
+> **Update this file at the end of every work session / milestone.**
+
+**Current phase:** Phase 0, Planning & Design ✅ → next: Phase 1, Project Setup & Authentication
+**Overall progress:** Design 100% · Build 0%
+
+Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
+
+---
+
+## 1. Milestones
+
+| #  | Milestone                                  | Status | Notes                                  |
+|----|--------------------------------------------|--------|----------------------------------------|
+| 0  | Planning & design docs                     | ✅     | Features, architecture, database, API   |
+| 1  | Project setup (server + client scaffold)   | ⏳     |                                        |
+| 2  | Authentication                             | ⏳     | signup, login, logout, reset, change pw |
+| 3  | Pantry: grocery CRUD                       | ⏳     |                                        |
+| 4  | Expiry tracking & reminders                | ⏳     | status colours, summary, bell, login pop-up |
+| 5  | AI recipes: Gemini generation              | ⏳     |                                        |
+| 6  | Search: hybrid BM25 + vector               | ⏳     | Atlas Search + Vector Search indexes   |
+| 7  | Recipe seeding pipeline                    | ⏸️     | deferred: seed later, design ready      |
+| 8  | Testing & polish                           | ⏳     |                                        |
+| 9  | Deployment                                 | ⏸️     | deferred: decided later                 |
+
+---
+
+## 2. Detailed Checklist
+
+### Phase 0: Planning & Design ✅
+- [x] Problem statement & solution
+- [x] Feature specification: [FEATURES.md](FEATURES.md)
+- [x] PRD outline discussed *(full PRD document not written; optional)*
+- [x] System architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
+- [x] Database design: [DATABASE.md](DATABASE.md)
+- [x] API design: [API.md](API.md)
+- [x] Project status tracker (this file)
+
+### Phase 1: Project Setup ⏳
+- [ ] `server/`: Express app, modular folder structure, env config validation
+- [ ] MongoDB Atlas cluster + connection
+- [ ] Shared: error handler, response helpers, zod validation, helmet, CORS, rate limit
+- [ ] `GET /api/health`
+- [ ] `client/`: React (Vite) + Tailwind + React Router + Axios
+- [ ] `.env.example` files, `.gitignore`
+- [ ] Root README: how to run
+
+### Phase 2: Authentication ⏳
+- [ ] User model (bcrypt, `tokenVersion`, timezone)
+- [ ] Signup / Login / Logout / Logout-all / Me
+- [ ] JWT in httpOnly cookie + `requireAuth` middleware
+- [ ] Forgot / Reset password (Resend email, 15-min single-use token)
+- [ ] Change password
+- [ ] `PATCH /users/me`
+- [ ] Frontend: Register, Login, Forgot, Reset pages; AuthContext; ProtectedRoute
+- [ ] Tests for auth flows
+
+### Phase 3: Pantry ⏳
+- [ ] GroceryItem model + indexes
+- [ ] CRUD endpoints + status (used / discarded / undo)
+- [ ] Computed `expiryStatus` / `daysLeft` (user timezone)
+- [ ] Filters, sort, pagination, name search
+- [ ] Frontend: Groceries list, Add/Edit form, category dropdowns
+
+### Phase 4: Expiry & Reminders ⏳
+- [ ] `/groceries/summary`
+- [ ] Notification model + sync / list / read / read-all
+- [ ] Frontend: dashboard cards, colour badges, bell icon, once-a-day login pop-up
+
+### Phase 5: AI Recipes ⏳
+- [ ] Gemini client (Flash-Lite via `GEMINI_MODEL`, structured JSON output)
+- [ ] `/recipes/suggest` with expiring-first prioritisation + fallback
+- [ ] Recipe history, save, delete
+- [ ] Frontend: Recipes page, recipe cards, view steps
+
+### Phase 6: Hybrid Search ⏳
+- [ ] Embeddings (`gemini-embedding-001`, 1536, normalized)
+- [ ] Atlas Search index `recipes_text` + Vector index `recipes_vector`
+- [ ] `/recipes/search` (hybrid / keyword / semantic, RRF)
+
+### Phase 7: Seeding ⏸️
+- [ ] Seed runner + adapters + batches + rollback + `embed:missing`
+
+### Phase 8: Testing & Polish ⏳
+- [ ] Data isolation tests (user A cannot see user B)
+- [ ] Responsive UI, loading and empty states, error messages
+
+---
+
+## 3. Key Decisions Log
+
+| Date       | Decision                                                                 |
+|------------|--------------------------------------------------------------------------|
+| 2026-12-17 | Stack: MERN (React + Tailwind, Node + Express, MongoDB Atlas)            |
+| 2026-12-17 | Modular monolith architecture                                            |
+| 2026-12-17 | Auth: single JWT in httpOnly cookie, `tokenVersion` for revocation, bcrypt |
+| 2026-12-17 | Password reset emails via Resend                                         |
+| 2026-12-17 | Every user's data isolated by `userId` taken from the token only         |
+| 2026-12-17 | Search: hybrid BM25 (Atlas Search) + cosine (Atlas Vector Search), merged by RRF |
+| 2026-12-17 | Embeddings: `gemini-embedding-001`, 1536 dims, L2-normalized             |
+| 2026-12-17 | Recipe generation: free Gemini Flash-Lite, model name via env var        |
+| 2026-12-17 | Reminders: bell icon + once-a-day login pop-up, computed on page load    |
+| 2026-12-17 | Timezone: default `Asia/Kolkata`, overridable per user                   |
+| 2026-12-17 | Recipe library starts empty; seeding later via flexible pipeline         |
+| 2026-12-17 | "Mark used" became `PATCH /groceries/:id/status` (used / discarded / undo) |
+
+## 4. Open Questions / Pending Decisions
+
+- [ ] Exact free Gemini Flash-Lite model name (confirm in Google AI Studio)
+- [ ] Which recipe dataset to seed (later)
+- [ ] Deployment platform (later)
+- [ ] Write the full PRD document? (optional)
+- [ ] Update FEATURES.md endpoint names to match API.md
+
+## 5. Known Issues / Blockers
+
+_None yet._
+
+## 6. Session Log
+
+| Date       | What was done                                                            |
+|------------|--------------------------------------------------------------------------|
+| 2026-12-17 | Defined problem & features; designed architecture, database and API; created status tracker |
