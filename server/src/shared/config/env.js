@@ -12,7 +12,9 @@ const envSchema = z.object({
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
 
   MONGO_URI: requiredInApp(z.string().min(1, 'MONGO_URI is required')),
-  JWT_SECRET: requiredInApp(z.string().min(32, 'JWT_SECRET must be at least 32 characters')),
+  JWT_SECRET: isTest
+    ? z.string().default('test-only-jwt-secret-not-for-real-use-0123456789')
+    : z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
 
   // Needed from later phases; optional for now.
@@ -34,7 +36,7 @@ const raw = Object.fromEntries(
 const parsed = envSchema.safeParse(raw);
 
 if (!parsed.success) {
-  console.error('❌ Invalid environment configuration (check server/.env):');
+  console.error('❌ Invalid environment configuration (check .env):');
   for (const issue of parsed.error.issues) {
     console.error(`   - ${issue.path.join('.')}: ${issue.message}`);
   }
