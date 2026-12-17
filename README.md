@@ -4,7 +4,7 @@ problem statement -
     people ofter forget which groceries they have purchased , forget food expiry dates , throw away food that could have been used , struggle to decide what to cook with avaliable 
 Solution - 
     help users to track their groceries , identify ingredients , nearing expiry and discover recipes using ingredients they aleady have 
-
+##  DOCS
 1. features - 
      Registration , Login, Add Grocery Items,  Expiry Tracking, AI Recipe Suggestions(Using RAG), 
 2. architecture - 
@@ -13,15 +13,50 @@ Solution -
     Database Overview, Collections, Entity Relationships, User Data Isolation, Indexing, Data Validation, Delete Rules, Seed Data, Database Optimization.
 4. API design - 
     API Conventions, Response Format, Error Handling, Authentication, Auth Routes, User Routes, Grocery Routes, Expiry & Notifications, Recipe Routes, Health Check
-5. Project setup ✅ - 
-    server (Express, modular monolith) + client (React, Vite, Tailwind), env config, health check.
 
-## Getting started
-Prerequisites: Node.js 20+, a MongoDB Atlas cluster.
+##  Setup and installation instructions
+
+### Prerequisites
+Make sure you have the following installed:
+- Node.js 20 or later
+- npm
+- MongoDB Atlas account
+### Installation
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd FreshBite-AI
+   ```
+2. Install all dependencies:
+   ```bash
+   npm install
+   ```
+3. Create a `.env` file in the root directory by copying `.env.example`:
+   ```bash
+   cp .env.example .env
+   ```
+4. Update the environment variables in `.env`, especially:
+   - `MONGO_URI` – Your MongoDB Atlas connection string.
+   - `JWT_SECRET` – A secret key used for authentication.
+   Add the remaining values as required by the application.
+
+Running the Application
+
+Start both the frontend and backend in development mode:
+```bash
+npm run dev
 ```
-npm run install:all
-copy server/.env.example → server/.env   (fill MONGO_URI, JWT_SECRET)
-copy client/.env.example → client/.env
-npm run dev        # server :5000, client :5173
-npm test           # server tests
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:5000`
+- Health Check: `http://localhost:5000/api/health`
+ Running Tests
+```bash
+npm test
 ```
+Creating a Production Build
+```bash
+npm run build
+```
+The production frontend build is generated in `client/dist`.
+
+**Note:** The application checks the required environment variables when the server starts. Make sure your `.env` file is configured before running it. The database status will show as disconnected until a valid MongoDB connection is configured.

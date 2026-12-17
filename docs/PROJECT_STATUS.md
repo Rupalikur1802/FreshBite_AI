@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 0, Planning & Design ✅ → next: Phase 1, Project Setup & Authentication
-**Overall progress:** Design 100% · Build 0%
+**Current phase:** Phase 1, Project Setup ✅ → next: Phase 2, Authentication
+**Overall progress:** Design 100% · Build: setup done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -15,7 +15,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | #  | Milestone                                  | Status | Notes                                  |
 |----|--------------------------------------------|--------|----------------------------------------|
 | 0  | Planning & design docs                     | ✅     | Features, architecture, database, API   |
-| 1  | Project setup (server + client scaffold)   | ⏳     |                                        |
+| 1  | Project setup (server + client scaffold)   | ✅     | Atlas connection pending your `MONGO_URI` |
 | 2  | Authentication                             | ⏳     | signup, login, logout, reset, change pw |
 | 3  | Pantry: grocery CRUD                       | ⏳     |                                        |
 | 4  | Expiry tracking & reminders                | ⏳     | status colours, summary, bell, login pop-up |
@@ -38,14 +38,14 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] API design: [API.md](API.md)
 - [x] Project status tracker (this file)
 
-### Phase 1: Project Setup ⏳
-- [ ] `server/`: Express app, modular folder structure, env config validation
-- [ ] MongoDB Atlas cluster + connection
-- [ ] Shared: error handler, response helpers, zod validation, helmet, CORS, rate limit
-- [ ] `GET /api/health`
-- [ ] `client/`: React (Vite) + Tailwind + React Router + Axios
-- [ ] `.env.example` files, `.gitignore`
-- [ ] Root README: how to run
+### Phase 1: Project Setup ✅
+- [x] `server/`: Express 5 app, modular folder structure, env config validation (zod)
+- [ ] MongoDB Atlas cluster + connection *(code ready; needs your `MONGO_URI` in root `.env`)*
+- [x] Shared: error handler, response helpers, zod validation, helmet, CORS, rate limit
+- [x] `GET /api/health` (+ 3 passing tests in `tests/`)
+- [x] `client/`: React 19 (Vite 6) + Tailwind v4 + React Router 7 + Axios, placeholder pages, health status page
+- [x] Single root `package.json` / `node_modules` / `.env.example`, `.gitignore`, scripts (`dev`, `server`, `client`, `start`, `build`, `test`)
+- [x] Root README: how to run
 
 ### Phase 2: Authentication ⏳
 - [ ] User model (bcrypt, `tokenVersion`, timezone)
@@ -105,6 +105,9 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Timezone: default `Asia/Kolkata`, overridable per user                   |
 | 2026-12-17 | Recipe library starts empty; seeding later via flexible pipeline         |
 | 2026-12-17 | "Mark used" became `PATCH /groceries/:id/status` (used / discarded / undo) |
+| 2026-12-17 | Plain JavaScript (ES modules), npm, Node 20+                              |
+| 2026-12-17 | One `package.json`, `node_modules`, lock file and `.env` at the project root for both server and client. `server/` and `client/` hold only code. Vite config at root (`root: 'client'`); tests in root `tests/` (Vitest + Supertest) |
+| 2026-12-17 | `bcryptjs` instead of `bcrypt` (no native build; npm script policy blocked bcrypt's install) |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -116,10 +119,13 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 ## 5. Known Issues / Blockers
 
-_None yet._
+- Root `npm install` reports **8 audit vulnerabilities** (3 moderate, 1 high, 4 critical), not yet reviewed. Run `npm audit`.
+- npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`. Tests and build work; revisit if one misbehaves.
 
 ## 6. Session Log
 
 | Date       | What was done                                                            |
 |------------|--------------------------------------------------------------------------|
 | 2026-12-17 | Defined problem & features; designed architecture, database and API; created status tracker |
+| 2026-12-17 | Phase 1 setup: server + client scaffolded, dependencies installed, client build OK |
+| 2026-12-17 | Merged server + client packages, scripts and `.env` into the project root; tests kept in root `tests/` (3/3 pass), build OK |
