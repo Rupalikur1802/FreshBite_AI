@@ -9,6 +9,8 @@ import { dbStatus } from './shared/db/connect.js';
 import { sendSuccess } from './shared/utils/response.js';
 import { generalLimiter } from './shared/middleware/rateLimit.js';
 import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
+import { authRouter } from './modules/auth/index.js';
+import { usersRouter } from './modules/users/index.js';
 
 export function createApp() {
   const app = express();
@@ -31,8 +33,8 @@ export function createApp() {
   app.use('/api', generalLimiter);
 
   // ── Module routers (mounted as each module is built) ──
-  // app.use('/api/auth', authRouter);           // Phase 2
-  // app.use('/api/users', usersRouter);         // Phase 2
+  app.use('/api/auth', authRouter);
+  app.use('/api/users', usersRouter);
   // app.use('/api/groceries', pantryRouter);    // Phase 3
   // app.use('/api/notifications', expiryRouter); // Phase 4
   // app.use('/api/recipes', recipesRouter);     // Phase 5
