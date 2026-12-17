@@ -254,14 +254,15 @@ Dashboard counts for active items:
 ```json
 { "success": true, "data": {
   "total": 24, "fresh": 17, "expiringSoon": 4, "expired": 3,
-  "expiringSoonItems": [ { "id": "...", "name": "Milk", "daysLeft": 1 } ],
-  "expiredItems":      [ { "id": "...", "name": "Bread", "daysLeft": -2 } ]
+  "expiringSoonItems": [ { "id": "...", "name": "Milk", "daysLeft": 1, "expiryDate": "2026-12-18" } ],
+  "expiredItems":      [ { "id": "...", "name": "Bread", "daysLeft": -2, "expiryDate": "2026-12-15" } ]
 } }
 ```
-The item lists are capped at 5 each. This feeds the **login pop-up** (shown once per day on the client).
+Only active items are counted. The item lists are capped at 5 each (expiring: nearest first; expired: most recent first). This feeds the dashboard and the **login pop-up** (shown once per day on the client).
 
 ### POST `/notifications/sync` 🔒
-Generates today's reminders for expiring and expired items (an idempotent upsert, safe to call on every dashboard load).
+Generates today's reminders for expiring and expired items (an idempotent upsert, safe to call on every page load).
+It also deletes **unread** reminders that are out of date: from an earlier day (today's replaces them), or for items that were used, discarded, deleted or moved out of the expiry window. Read reminders are kept as history for 30 days.
 **200** `{ created: 2, unreadCount: 5 }`
 
 ### GET `/notifications` 🔒
@@ -269,7 +270,7 @@ Generates today's reminders for expiring and expired items (an idempotent upsert
 ```json
 { "data": { "notifications": [
     { "id": "...", "type": "expiring_soon", "message": "Milk expires tomorrow",
-      "groceryItemId": "...", "read": false, "createdAt": "..." } ],
+      "groceryItemId": "...", "read": false, "dateKey": "2026-12-17", "createdAt": "..." } ],
   "unreadCount": 5 }, "meta": { ... } }
 ```
 

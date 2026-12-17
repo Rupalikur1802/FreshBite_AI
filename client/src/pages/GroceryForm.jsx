@@ -9,6 +9,7 @@ import { useForm } from '../hooks/useForm.js';
 import { useGroceryMeta } from '../hooks/useGroceryMeta.js';
 import { createGrocery, getGrocery, updateGrocery } from '../api/groceries.js';
 import { getErrorMessage } from '../api/client.js';
+import { useNotifications } from '../context/NotificationContext.jsx';
 
 const EMPTY_ITEM = { name: '', quantity: '1', unit: 'pcs', category: '', expiryDate: '', notes: '' };
 
@@ -28,11 +29,13 @@ function ItemForm({ initial, isEdit, id }) {
   const navigate = useNavigate();
   const { categories, units } = useGroceryMeta();
   const { bind, submitting, handleSubmit } = useForm(initial);
+  const { refresh: refreshReminders } = useNotifications();
 
   const onSubmit = handleSubmit(async (v) => {
     const body = { ...v, quantity: Number(v.quantity) };
     if (isEdit) await updateGrocery(id, body);
     else await createGrocery(body);
+    refreshReminders(); // keep the bell count in step
     toast.success(isEdit ? `${v.name} updated` : `${v.name} added`);
     navigate('/groceries');
   });

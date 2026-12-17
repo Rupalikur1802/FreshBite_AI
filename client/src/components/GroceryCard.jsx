@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import StatusBadge, { expiryText } from './StatusBadge.jsx';
 import { setGroceryStatus, deleteGrocery } from '../api/groceries.js';
 import { getErrorMessage } from '../api/client.js';
+import { useNotifications } from '../context/NotificationContext.jsx';
 
 const BORDER = {
   fresh: 'border-l-green-500',
@@ -31,6 +32,7 @@ function ActionButton({ icon: Icon, label, onClick, disabled, className = '' }) 
 
 export default function GroceryCard({ item, categoryLabel, onChanged }) {
   const [busy, setBusy] = useState(false);
+  const { refresh: refreshReminders } = useNotifications();
   const active = item.status === 'active';
 
   const run = async (fn, message) => {
@@ -39,6 +41,7 @@ export default function GroceryCard({ item, categoryLabel, onChanged }) {
       await fn();
       toast.success(message);
       onChanged();
+      refreshReminders(); // keep the bell count in step
     } catch (err) {
       toast.error(getErrorMessage(err));
       setBusy(false);
