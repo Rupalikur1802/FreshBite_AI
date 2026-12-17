@@ -47,15 +47,15 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] Single root `package.json` / `node_modules` / `.env.example`, `.gitignore`, scripts (`dev`, `server`, `client`, `start`, `build`, `test`)
 - [x] Root README: how to run
 
-### Phase 2: Authentication ⏳
-- [ ] User model (bcrypt, `tokenVersion`, timezone)
-- [ ] Signup / Login / Logout / Logout-all / Me
-- [ ] JWT in httpOnly cookie + `requireAuth` middleware
-- [ ] Forgot / Reset password (Resend email, 15-min single-use token)
-- [ ] Change password
-- [ ] `PATCH /users/me`
-- [ ] Frontend: Register, Login, Forgot, Reset pages; AuthContext; ProtectedRoute
-- [ ] Tests for auth flows
+### Phase 2: Authentication ✅
+- [x] User model (bcryptjs cost 12, `tokenVersion`, timezone)
+- [x] Signup / Login / Logout / Logout-all / Me
+- [x] JWT in httpOnly cookie + `requireAuth` middleware (checks `tokenVersion`)
+- [x] Forgot / Reset password (Resend email, 15-min single-use hashed token; console fallback without a key)
+- [x] Change password (keeps this device, logs out others)
+- [x] `PATCH /users/me`
+- [x] Frontend: Register, Login, Forgot, Reset, Settings pages; AuthContext; ProtectedRoute / PublicOnlyRoute; header
+- [x] Tests for auth flows (`tests/auth.test.js` 20, `tests/users.test.js` 4, in-memory MongoDB)
 
 ### Phase 3: Pantry ⏳
 - [ ] GroceryItem model + indexes
@@ -108,6 +108,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Plain JavaScript (ES modules), npm, Node 20+                              |
 | 2026-12-17 | One `package.json`, `node_modules`, lock file and `.env` at the project root for both server and client. `server/` and `client/` hold only code. Vite config at root (`root: 'client'`); tests in root `tests/` (Vitest + Supertest) |
 | 2026-12-17 | `bcryptjs` instead of `bcrypt` (no native build; npm script policy blocked bcrypt's install) |
+| 2026-12-17 | `POST /auth/logout` does not require a valid login, so an expired cookie can still be cleared |
+| 2026-12-17 | Tests use `mongodb-memory-server` (no Atlas needed to run `npm test`) |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -119,8 +121,10 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 ## 5. Known Issues / Blockers
 
-- Root `npm install` reports **8 audit vulnerabilities** (3 moderate, 1 high, 4 critical), not yet reviewed. Run `npm audit`.
-- npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`. Tests and build work; revisit if one misbehaves.
+- Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
+- npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
+- Client JS bundle is **588 kB** (178 kB gzipped), up from 341 kB in Phase 1; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
+- Resend's default sender (`onboarding@resend.dev`) only delivers to the Resend account owner's email until a domain is verified.
 
 ## 6. Session Log
 
@@ -129,3 +133,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Defined problem & features; designed architecture, database and API; created status tracker |
 | 2026-12-17 | Phase 1 setup: server + client scaffolded, dependencies installed, client build OK |
 | 2026-12-17 | Merged server + client packages, scripts and `.env` into the project root; tests kept in root `tests/` (3/3 pass), build OK |
+| 2026-12-17 | Phase 2 authentication: users + auth modules, 5 auth pages, tests 27/27 pass, build OK |
