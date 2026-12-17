@@ -13,6 +13,8 @@ Solution -
     Database Overview, Collections, Entity Relationships, User Data Isolation, Indexing, Data Validation, Delete Rules, Seed Data, Database Optimization.
 4. API design - 
     API Conventions, Response Format, Error Handling, Authentication, Auth Routes, User Routes, Grocery Routes, Expiry & Notifications, Recipe Routes, Health Check
+5. Project status - 
+    Milestones, Detailed Checklist, Key Decisions Log, Open Questions, Known Issues, Session Log.
 
 ##  Setup and installation instructions
 
