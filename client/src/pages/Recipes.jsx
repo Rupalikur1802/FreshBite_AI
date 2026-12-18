@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Sparkles, ChefHat, ShoppingBasket } from 'lucide-react';
+import { Sparkles, ChefHat, ShoppingBasket, Search } from 'lucide-react';
 import RecipeCard, { DIET_LABELS } from '../components/RecipeCard.jsx';
 import Button from '../components/Button.jsx';
 import { FullPageSpinner } from '../components/Spinner.jsx';
 import { inputClass } from '../components/FormInput.jsx';
-import { suggestRecipes, listRecipes } from '../api/recipes.js';
+import { suggestRecipes, listRecipes, searchRecipes } from '../api/recipes.js';
 import { getSummary } from '../api/expiry.js';
 import { getErrorMessage } from '../api/client.js';
 import { expiryText } from '../components/StatusBadge.jsx';
@@ -147,6 +147,12 @@ function SuggestPanel() {
               <ShoppingBasket className="h-4 w-4" /> Add groceries
             </Link>
           )}
+        </div>
+      )}
+
+      {!loading && result?.fallback && (
+        <div className="mt-6 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+          The AI is unavailable right now. Here are matching recipes you already have.
         </div>
       )}
 
@@ -339,7 +345,12 @@ export default function Recipes() {
         {TABS.map((t) => (
           <button
             key={t.key}
-            onClick={() => setParams(t.key === 'suggest' ? {} : { tab: t.key })}
+            onClick={() => setParams(() => {
+              const n = new URLSearchParams();
+              if (query) n.set('q', query);
+              if (t.key !== 'suggest') n.set('tab', t.key);
+              return n;
+            })}
             className={`border-b-2 px-4 py-2 text-sm font-medium transition ${
               t.key === tab ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
