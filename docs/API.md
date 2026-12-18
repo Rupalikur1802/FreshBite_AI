@@ -76,7 +76,6 @@
 |                | POST   | `/auth/logout-all`                  | ✓    |
 |                | GET    | `/auth/me`                          | ✓    |
 |                | POST   | `/auth/forgot-password`             | ✗    |
-|                | POST   | `/auth/reset-password`              | ✗    |
 |                | POST   | `/auth/change-password`             | ✓    |
 | **users**      | PATCH  | `/users/me`                         | ✓    |
 | **pantry**     | GET    | `/groceries`                        | ✓    |
@@ -142,21 +141,14 @@ Increments `tokenVersion` (every device is logged out) and clears the cookie. **
 **200** `{ user }`. **401** if not logged in. The frontend calls this on app load to restore the session.
 
 ### POST `/auth/forgot-password`
+Sets a new password directly (no email is sent; the app sends no emails).
 ```json
-{ "email": "anish@example.com" }
+{ "email": "anish@example.com", "password": "NewSecret123", "confirmPassword": "NewSecret123" }
 ```
-**200** always (no account enumeration):
-```json
-{ "success": true, "data": { "message": "If that email is registered, a reset link has been sent." } }
-```
-Sends `CLIENT_URL/reset-password?token=<token>` via Resend. The link is valid for 15 minutes and works once.
-
-### POST `/auth/reset-password`
-```json
-{ "token": "b3f9...", "password": "NewSecret123", "confirmPassword": "NewSecret123" }
-```
-**200** `{ message: "Password updated. Please log in." }`. All sessions are revoked and a confirmation email is sent.
-Errors: `400 INVALID_TOKEN`, `400 VALIDATION_ERROR`.
+Password rules are the same as signup.
+**200** `{ message: "Password updated. Please log in." }`. All sessions for that account are revoked and the cookie is cleared.
+Errors: `404 NOT_FOUND` "No account found with this email", `400 VALIDATION_ERROR`, `429`.
+> ⚠️ Anyone who knows an account's email can set its password. Accepted for local/demo use; revisit before deployment.
 
 ### POST `/auth/change-password` 🔒
 ```json
