@@ -21,6 +21,18 @@ export const listQuerySchema = z.object({
 
 export const saveBodySchema = z.object({ isSaved: z.boolean() });
 
+// GET /recipes/search?q=&mode=&dietTags=veg,vegan&limit=
+export const searchQuerySchema = z.object({
+  q: z.string({ required_error: 'Search text is required' }).trim().min(2, 'Type at least 2 characters').max(200),
+  mode: z.enum(['hybrid', 'keyword', 'semantic']).default('hybrid'),
+  dietTags: z
+    .string()
+    .optional()
+    .transform((v) => (v ? [...new Set(v.split(',').map((t) => t.trim()).filter(Boolean))] : []))
+    .pipe(z.array(z.enum(DIET_TAGS))),
+  limit: z.coerce.number().int().min(1).max(20).default(10),
+});
+
 // What we accept from the AI. Malformed recipes are dropped, not fatal.
 const aiIngredient = z.object({
   name: z.string().trim().min(1).max(80),

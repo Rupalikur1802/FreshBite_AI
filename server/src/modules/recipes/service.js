@@ -6,8 +6,13 @@ import { aiRecipeSchema } from './validation.js';
 import { DIET_TAGS } from './constants.js';
 import { pantryService, normalizeName } from '../pantry/index.js';
 import { generateJson } from '../../shared/ai/gemini.js';
+import { embed, TASK, EMBEDDING_MODEL_ID, recipeEmbeddingText } from '../../shared/ai/embeddings.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { paginationMeta } from '../../shared/utils/response.js';
+import { env } from '../../shared/config/env.js';
+import { hybridSearch, runSearch } from './search.js';
+
+const INSPIRATION_COUNT = 3;
 
 const notFound = () => AppError.notFound('Recipe not found');
 const assertId = (id) => {
@@ -109,35 +114,73 @@ export async function suggest(user, { count, mustUse, dietTags, maxCookTimeMinut
     priority = items.filter((i) => i.expiryStatus === 'expiring_soon');
   }
 
-  const raw = await generateJson({
-    system: SYSTEM_PROMPT,
-    prompt: buildPrompt({ pantry: items, mustUse: priority, count, dietTags, maxCookTimeMinutes }),
-    schema: RESPONSE_SCHEMA,
-  });
+  const prioritizedItems = priority.map(({ id, name, daysLeft }) => ({ id, name, daysLeft }));
 
-  const valid = (Array.isArray(raw?.recipes) ? raw.recipes : [])
-    .map((r) => aiRecipeSchema.safeParse(r))
-    .filter((r) => r.success)
-    .map((r) => r.data)
-    .slice(0, count);
-  if (!valid.length) {
-    throw new AppError(502, 'AI_UNAVAILABLE', 'The AI could not create recipes right now. Please try again.');
+  // RAG: similar saved/public recipes for the pantry, best-effort (never blocks a suggestion).
+  const searchText = [...priority, ...items].map((i) => i.name).join(' ');
+  const similar = await hybridSearch(user, searchText, { dietTags, limit: Math.max(count, INSPIRATION_COUNT) }).catch(() => []);
+
+  let valid;
+  try {
+    const raw = await generateJson({
+      system: SYSTEM_PROMPT,
+      prompt: buildPrompt({
+        pantry: items,
+        mustUse: priority,
+        count,
+        dietTags,
+        maxCookTimeMinutes,
+        inspiration: similar.slice(0, INSPIRATION_COUNT),
+      }),
+      schema: RESPONSE_SCHEMA,
+    });
+    valid = (Array.isArray(raw?.recipes) ? raw.recipes : [])
+      .map((r) => aiRecipeSchema.safeParse(r))
+      .filter((r) => r.success)
+      .map((r) => r.data)
+      .slice(0, count);
+    if (!valid.length) {
+      throw new AppError(502, 'AI_UNAVAILABLE', 'The AI could not create recipes right now. Please try again.');
+    }
+  } catch (err) {
+    // Fallback: AI failed but we have matching recipes → show those instead of an error.
+    // Not for 429 (the user should just wait) and not when there's nothing to show.
+    if (err?.code === 'AI_UNAVAILABLE' && similar.length) {
+      return { recipes: similar.slice(0, count).map(toDTO), prioritizedItems, fallback: true };
+    }
+    throw err;
   }
 
   const pantry = items.map((i) => ({ ...i, norm: normalizeName(i.name) }));
+  const docs = valid.map((ai) => buildRecipeDoc(user, ai, pantry));
+
+  // Same recipe suggested again → reuse the stored one instead of a duplicate
+  const existing = await Promise.all(docs.map((d) => repo.findByHash(user.id, d.contentHash)));
+  const toCreate = docs.filter((_, i) => !existing[i]);
+
+  // Embed new recipes for semantic search; if that fails they're still saved (embed:missing fills them later).
+  if (toCreate.length) {
+    try {
+      const vectors = await embed(toCreate.map(recipeEmbeddingText), TASK.DOCUMENT);
+      toCreate.forEach((d, i) => Object.assign(d, { embedding: vectors[i], embeddingModel: EMBEDDING_MODEL_ID }));
+    } catch (err) {
+      if (!env.isTest) console.error('Recipe embedding skipped:', err.message);
+    }
+  }
+
   const recipes = [];
-  for (const ai of valid) {
-    const doc = buildRecipeDoc(user, ai, pantry);
-    // Same recipe suggested again → reuse the stored one instead of a duplicate
-    const saved = (await repo.findByHash(user.id, doc.contentHash)) ?? (await repo.create(doc));
+  for (let i = 0; i < docs.length; i += 1) {
+    const saved = existing[i] ?? (await repo.create(docs[i]));
     recipes.push(toDTO(saved));
   }
 
-  return {
-    recipes,
-    prioritizedItems: priority.map(({ id, name, daysLeft }) => ({ id, name, daysLeft })),
-    fallback: false,
-  };
+  return { recipes, prioritizedItems, fallback: false };
+}
+
+/** GET /recipes/search: hybrid (default), keyword or semantic. */
+export async function search(user, query) {
+  const rows = await runSearch(user, query);
+  return { recipes: rows.map((r) => ({ ...toDTO(r), score: r.score ?? null })) };
 }
 
 export async function list(user, query) {

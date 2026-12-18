@@ -11,7 +11,14 @@ const clean = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 60);
 
 const describeDays = (d) => (d === 0 ? 'expires today' : d === 1 ? 'expires tomorrow' : `${d} days left`);
 
-export function buildPrompt({ pantry, mustUse, count, dietTags = [], maxCookTimeMinutes }) {
+// Similar saved recipes (from hybrid search) given as inspiration (RAG).
+function inspirationBlock(inspiration = []) {
+  if (!inspiration.length) return '';
+  const lines = inspiration.map((r) => `- ${clean(r.title)}: ${(r.ingredients ?? []).map((i) => clean(i.name)).join(', ')}`);
+  return `\n\nSIMILAR RECIPES FOR INSPIRATION (adapt ideas, don't copy them; still follow the RULES):\n${lines.join('\n')}`;
+}
+
+export function buildPrompt({ pantry, mustUse, count, dietTags = [], maxCookTimeMinutes, inspiration = [] }) {
   const pantryLines = pantry.map((i) => `- ${clean(i.name)} (${i.quantity} ${i.unit}, ${describeDays(i.daysLeft)})`).join('\n');
   const mustLines = mustUse.length ? mustUse.map((i) => `- ${clean(i.name)}`).join('\n') : '- (none)';
 
@@ -28,7 +35,7 @@ export function buildPrompt({ pantry, mustUse, count, dietTags = [], maxCookTime
   if (maxCookTimeMinutes) rules.push(`Each recipe must take at most ${maxCookTimeMinutes} minutes in total.`);
   rules.push(`"dietTags" may only use: ${Object.keys(DIET_LABELS).join(', ')}.`);
 
-  return `PANTRY:\n${pantryLines}\n\nMUST USE (expiring soon, use these first):\n${mustLines}\n\nRULES:\n${rules.map((r) => `- ${r}`).join('\n')}`;
+  return `PANTRY:\n${pantryLines}\n\nMUST USE (expiring soon, use these first):\n${mustLines}${inspirationBlock(inspiration)}\n\nRULES:\n${rules.map((r) => `- ${r}`).join('\n')}`;
 }
 
 const ingredient = {

@@ -5,7 +5,7 @@ import { AppError } from '../utils/AppError.js';
 const TIMEOUT_MS = 30_000;
 
 let client = null;
-const getClient = () => {
+export const getClient = () => {
   if (!env.GEMINI_API_KEY) throw new AppError(502, 'AI_UNAVAILABLE', 'AI is not configured on the server');
   client ??= new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
   return client;

@@ -5,6 +5,10 @@ export async function suggest(req, res) {
   sendSuccess(res, await recipesService.suggest(req.user, req.validated.body));
 }
 
+export async function search(req, res) {
+  sendSuccess(res, await recipesService.search(req.user, req.validated.query));
+}
+
 export async function list(req, res) {
   const { recipes, meta } = await recipesService.list(req.user, req.validated.query);
   sendSuccess(res, { recipes }, { meta });
