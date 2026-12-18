@@ -36,11 +36,10 @@ export const loginSchema = z.object({
   password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
 });
 
-export const forgotPasswordSchema = z.object({ email });
-
-export const resetPasswordSchema = z
+// Email + new password, no emailed link (see auth/service.js forgotPassword)
+export const forgotPasswordSchema = z
   .object({
-    token: z.string({ required_error: 'Token is required' }).min(1, 'Token is required'),
+    email,
     password,
     confirmPassword: z.string({ required_error: 'Please confirm your password' }),
   })

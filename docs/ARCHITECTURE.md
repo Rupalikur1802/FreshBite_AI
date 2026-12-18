@@ -243,7 +243,7 @@ All except signup/login/forgot/reset require `requireAuth`.
 
 ```
 PORT=5000
-CLIENT_URL=http://localhost:5173
+CLIENT_URL=http://localhost:5180
 MONGO_URI=
 JWT_SECRET=
 JWT_EXPIRES_IN=7d

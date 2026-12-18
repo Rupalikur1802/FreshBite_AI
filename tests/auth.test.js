@@ -1,29 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import request from 'supertest';
+import { createApp } from '../server/src/app.js';
 import { connectTestDB, clearTestDB, closeTestDB } from './setup/db.js';
 import { signup, login, VALID_USER } from './setup/auth.js';
 
-// Capture emails instead of sending them.
-const sentEmails = vi.hoisted(() => []);
-vi.mock('../server/src/modules/auth/email.js', () => ({
-  sendPasswordResetEmail: vi.fn(async (args) => sentEmails.push({ type: 'reset', ...args })),
-  sendPasswordChangedEmail: vi.fn(async (args) => sentEmails.push({ type: 'changed', ...args })),
-}));
-
-const { createApp } = await import('../server/src/app.js');
-const { PasswordReset } = await import('../server/src/modules/auth/passwordReset.model.js');
 const app = createApp();
 
-const resetTokenFromEmail = () => {
-  const email = sentEmails.findLast((e) => e.type === 'reset');
-  return new URL(email.resetUrl).searchParams.get('token');
-};
-
 beforeAll(connectTestDB);
-afterEach(async () => {
-  await clearTestDB();
-  sentEmails.length = 0;
-});
+afterEach(clearTestDB);
 afterAll(closeTestDB);
 
 describe('POST /api/auth/signup', () => {
@@ -133,69 +117,63 @@ describe('logout', () => {
   });
 });
 
-describe('forgot / reset password', () => {
-  it('always answers 200 and only emails registered users', async () => {
+describe('POST /api/auth/forgot-password (email + new password, no emailed link)', () => {
+  const forgot = (body) => request(app).post('/api/auth/forgot-password').send(body);
+  const NEW = { password: 'NewSecret456', confirmPassword: 'NewSecret456' };
+
+  it('sets the new password: old one stops working, new one works', async () => {
     await signup(app);
-    const known = await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
-    const unknown = await request(app).post('/api/auth/forgot-password').send({ email: 'nobody@example.com' });
+    const res = await forgot({ email: VALID_USER.email, ...NEW });
 
-    expect(known.status).toBe(200);
-    expect(unknown.status).toBe(200);
-    expect(known.body).toEqual(unknown.body);
-    expect(sentEmails.filter((e) => e.type === 'reset')).toHaveLength(1);
-  });
-
-  it('stores only a hash of the token', async () => {
-    await signup(app);
-    await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
-    const token = resetTokenFromEmail();
-    const record = await PasswordReset.findOne();
-    expect(record.tokenHash).not.toBe(token);
-    expect(record.tokenHash).toHaveLength(64);
-  });
-
-  it('resets the password, revokes old sessions, and works only once', async () => {
-    const { cookie: oldCookie } = await signup(app);
-    await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
-    const token = resetTokenFromEmail();
-    const body = { token, password: 'NewSecret456', confirmPassword: 'NewSecret456' };
-
-    const res = await request(app).post('/api/auth/reset-password').send(body);
     expect(res.status).toBe(200);
-    expect(sentEmails.some((e) => e.type === 'changed')).toBe(true);
-
+    expect(res.body.data.message).toBe('Password updated. Please log in.');
     expect((await login(app, VALID_USER.email, 'Secret123')).res.status).toBe(401);
     expect((await login(app, VALID_USER.email, 'NewSecret456')).res.status).toBe(200);
-    expect((await request(app).get('/api/auth/me').set('Cookie', oldCookie)).status).toBe(401);
-
-    const reused = await request(app).post('/api/auth/reset-password').send(body);
-    expect(reused.status).toBe(400);
-    expect(reused.body.error.code).toBe('INVALID_TOKEN');
   });
 
-  it('rejects an expired token', async () => {
+  it('works without being logged in, and is case-insensitive on email', async () => {
     await signup(app);
-    await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
-    const token = resetTokenFromEmail();
-    await PasswordReset.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
-
-    const res = await request(app)
-      .post('/api/auth/reset-password')
-      .send({ token, password: 'NewSecret456', confirmPassword: 'NewSecret456' });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('INVALID_TOKEN');
+    const res = await forgot({ email: 'TEST@Example.com', ...NEW });
+    expect(res.status).toBe(200);
   });
 
-  it('a new request invalidates the previous link', async () => {
-    await signup(app);
-    await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
-    const first = resetTokenFromEmail();
-    await request(app).post('/api/auth/forgot-password').send({ email: VALID_USER.email });
+  it('logs out every existing session for that account', async () => {
+    const { cookie: deviceA } = await signup(app);
+    const { cookie: deviceB } = await login(app);
+    await forgot({ email: VALID_USER.email, ...NEW });
 
-    const res = await request(app)
-      .post('/api/auth/reset-password')
-      .send({ token: first, password: 'NewSecret456', confirmPassword: 'NewSecret456' });
-    expect(res.status).toBe(400);
+    expect((await request(app).get('/api/auth/me').set('Cookie', deviceA)).status).toBe(401);
+    expect((await request(app).get('/api/auth/me').set('Cookie', deviceB)).status).toBe(401);
+  });
+
+  it('clears the cookie on the device that reset', async () => {
+    await signup(app);
+    const res = await forgot({ email: VALID_USER.email, ...NEW });
+    expect(res.headers['set-cookie'][0]).toMatch(/^token=;/);
+  });
+
+  it('returns 404 for an email with no account', async () => {
+    const res = await forgot({ email: 'nobody@example.com', ...NEW });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toEqual({ code: 'NOT_FOUND', message: 'No account found with this email' });
+  });
+
+  it('applies the same password rules as signup', async () => {
+    await signup(app);
+    const weak = await forgot({ email: VALID_USER.email, password: 'short', confirmPassword: 'short' });
+    const mismatch = await forgot({ email: VALID_USER.email, password: 'NewSecret456', confirmPassword: 'Other1234' });
+    const badEmail = await forgot({ email: 'not-an-email', ...NEW });
+
+    expect(weak.status).toBe(400);
+    expect(mismatch.status).toBe(400);
+    expect(mismatch.body.error.details[0].field).toBe('confirmPassword');
+    expect(badEmail.status).toBe(400);
+    expect((await login(app)).res.status).toBe(200); // password unchanged after failed attempts
+  });
+
+  it('the old reset-password endpoint is gone', async () => {
+    const res = await request(app).post('/api/auth/reset-password').send({ token: 'x', ...NEW });
+    expect(res.status).toBe(404);
   });
 });
 

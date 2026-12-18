@@ -9,7 +9,7 @@ const requiredInApp = (schema) => (isTest ? schema.optional() : schema);
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  CLIENT_URL: z.string().url().default('http://localhost:5180'),
 
   MONGO_URI: requiredInApp(z.string().min(1, 'MONGO_URI is required')),
   JWT_SECRET: isTest
@@ -22,8 +22,6 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().optional(),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
   EMBED_DIMENSIONS: z.coerce.number().int().positive().default(1536),
-  RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().optional(),
 
   DEFAULT_TIMEZONE: z.string().default('Asia/Kolkata'),
 });

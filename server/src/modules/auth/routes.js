@@ -15,5 +15,4 @@ authRouter.post('/logout', c.logout);
 authRouter.post('/logout-all', requireAuth, asyncHandler(c.logoutAll));
 authRouter.get('/me', requireAuth, c.me);
 authRouter.post('/forgot-password', forgotPasswordLimiter, validate({ body: v.forgotPasswordSchema }), asyncHandler(c.forgotPassword));
-authRouter.post('/reset-password', validate({ body: v.resetPasswordSchema }), asyncHandler(c.resetPassword));
 authRouter.post('/change-password', requireAuth, validate({ body: v.changePasswordSchema }), asyncHandler(c.changePassword));

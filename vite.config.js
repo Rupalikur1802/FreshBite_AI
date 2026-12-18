@@ -10,6 +10,9 @@ export default defineConfig({
   root: 'client',
   envDir: projectRoot,
   plugins: [react(), tailwindcss()],
-  server: { port: 5173 },
+  // Fixed port so it doesn't clash with other local projects on 5173.
+  // strictPort: fail loudly instead of moving to another port (CORS only allows CLIENT_URL).
+  server: { port: 5180, strictPort: true },
+  preview: { port: 5180, strictPort: true },
   build: { outDir: 'dist', emptyOutDir: true },
 });

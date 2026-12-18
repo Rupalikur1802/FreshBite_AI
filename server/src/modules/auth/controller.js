@@ -31,11 +31,6 @@ export function me(req, res) {
 
 export async function forgotPassword(req, res) {
   await authService.forgotPassword(req.validated.body);
-  sendSuccess(res, { message: 'If that email is registered, a reset link has been sent.' });
-}
-
-export async function resetPassword(req, res) {
-  await authService.resetPassword(req.validated.body);
   clearAuthCookie(res);
   sendSuccess(res, { message: 'Password updated. Please log in.' });
 }
