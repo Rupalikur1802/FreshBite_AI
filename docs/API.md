@@ -335,7 +335,7 @@ Hybrid search (BM25 + cosine, merged with RRF) over public recipes and the user'
 **200** `{ recipes: [ { ...recipe, "score": 0.032 } ] }`
 
 ### GET `/recipes` 🔒
-The user's recipe history. `?saved=true&page=1&limit=20`. **200** paginated `{ recipes }`.
+The user's recipe history, newest first. `?saved=true&page=1&limit=20` (`limit` ≤ 50). **200** paginated `{ recipes }`.
 
 ### GET `/recipes/:id` 🔒
 A public recipe or one of the user's own. **200** `{ recipe }` · **404**.

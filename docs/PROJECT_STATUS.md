@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 4, Expiry & Reminders ✅ → next: Phase 5, AI Recipes
-**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders done
+**Current phase:** Phase 5, AI Recipes ✅ → next: Phase 6, Hybrid Search
+**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders + AI recipes done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -19,7 +19,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2  | Authentication                             | ✅     | 24 auth/users tests pass               |
 | 3  | Pantry: grocery CRUD                       | ✅     | 32 pantry tests pass (incl. data isolation) |
 | 4  | Expiry tracking & reminders                | ✅     | 21 expiry tests pass (incl. data isolation) |
-| 5  | AI recipes: Gemini generation              | ⏳     |                                        |
+| 5  | AI recipes: Gemini generation              | ✅     | 18 recipe tests pass (Gemini mocked)   |
 | 6  | Search: hybrid BM25 + vector               | ⏳     | Atlas Search + Vector Search indexes   |
 | 7  | Recipe seeding pipeline                    | ⏸️     | deferred: seed later, design ready      |
 | 8  | Testing & polish                           | ⏳     |                                        |
@@ -71,11 +71,13 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] Frontend: dashboard count cards + "Use these first", bell icon with unread badge, once-a-day login pop-up
 - [x] Tests: `tests/expiry.test.js` 21 (summary, sync + cleanup, new day, list, read, isolation, wording)
 
-### Phase 5: AI Recipes ⏳
-- [ ] Gemini client (Flash-Lite via `GEMINI_MODEL`, structured JSON output)
-- [ ] `/recipes/suggest` with expiring-first prioritisation + fallback
-- [ ] Recipe history, save, delete
-- [ ] Frontend: Recipes page, recipe cards, view steps
+### Phase 5: AI Recipes ✅
+- [x] Gemini client (`gemini-3.5-flash-lite` via `GEMINI_MODEL`, JSON responseSchema, 30 s timeout, error mapping)
+- [x] `/recipes/suggest` with expiring-first prioritisation, options (count, diet, max time, must-use), validation, pantry linking, dedupe
+- [ ] Search fallback when the AI fails *(moved to Phase 6: needs hybrid search)*
+- [x] Recipe history, save, delete
+- [x] Frontend: Recipes page (Suggestions / Saved / History), recipe cards with steps, "Get recipes" on dashboard + pop-up, nav link
+- [x] Tests: `tests/recipes.test.js` 18 (Gemini mocked, incl. data isolation)
 
 ### Phase 6: Hybrid Search ⏳
 - [ ] Embeddings (`gemini-embedding-001`, 1536, normalized)
@@ -118,10 +120,12 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Login pop-up checks once per user per day (`localStorage`), even if nothing was expiring at that moment |
 | 2026-12-18 | Website runs on port **5180** (`strictPort`) so it doesn't clash with another local project on 5173 |
 | 2026-12-18 | **No emails.** Resend removed. Forgot password = email + new password on the page (user's choice over recovery code / security question); logs out all devices; unknown email → 404 |
+| 2026-12-18 | Recipe model: **`gemini-3.5-flash-lite`** (default in code). `gemini-2.5-flash` returns 404 "no longer available to new users" |
+| 2026-12-18 | Phase 5 generates from the pantry alone; RAG context + search fallback come with hybrid search in Phase 6 |
 
 ## 4. Open Questions / Pending Decisions
 
-- [ ] Exact free Gemini Flash-Lite model name (confirm in Google AI Studio)
+- [x] Exact free Gemini Flash-Lite model name → `gemini-3.5-flash-lite` (tested 2026-12-18)
 - [ ] Which recipe dataset to seed (later)
 - [ ] Deployment platform (later)
 - [ ] Write the full PRD document? (optional)
@@ -131,7 +135,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
-- Client JS bundle is **638 kB** (187 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
+- Client JS bundle is **661 kB** (191 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3, 638 kB in Phase 4; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
 - ⚠️ **Forgot password has no identity check:** anyone who knows an account's email can set its password. Accepted for local/demo use. **Must be revisited before deployment** (e.g. recovery code at signup, security question, or email verification).
 
 ## 6. Session Log
@@ -145,3 +149,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Phase 3 pantry: pantry module, Groceries page + Add/Edit form, tests 59/59 pass, build OK |
 | 2026-12-17 | Phase 4 reminders: expiry module, dashboard counts, bell, login pop-up, tests 80/80 pass, build OK |
 | 2026-12-18 | Atlas connection verified; website moved to port 5180; Resend removed, forgot password now sets the password directly; tests 82/82 pass, build OK |
+| 2026-12-18 | Phase 5 AI recipes: Gemini client, recipes module, Recipes page + "Get recipes" buttons, tests 100/100 pass, build OK |

@@ -204,28 +204,31 @@ Notes:
 ## 10. AI Recipe Suggestion Flow
 
 ```
-User clicks "Get Recipes"
-  → recipes.service.suggest(userId)
-     1. pantry.service.getActiveItems(userId)     // non-expired, status active
-     2. sort by daysLeft; expiring-soon items = "must use"
-     3. hybridSearch(userId, ingredient list)     // existing similar recipes as context (RAG)
-     4. Gemini Flash-Lite prompt: pantry + must-use items + retrieved recipes
-        → JSON output (responseSchema): [{ title, description, ingredientsUsed,
-          extraIngredients, cookTimeMinutes, steps[] }]
-     5. validate JSON → save recipes (with embeddings) for the user → return 3–5 suggestions
+User clicks "Get recipes"                                  (built in Phase 5 ✅)
+  → recipes.service.suggest(user, options)
+     1. pantry.service.getActiveItems(user)       // active, non-expired, nearest expiry first
+        none → 400 EMPTY_PANTRY (AI not called)
+     2. "must use" = items the user picked, else the expiring-soon items
+     3. [Phase 6] hybridSearch(user, ingredient list) → similar recipes as context (RAG)
+     4. Gemini (GEMINI_MODEL, default gemini-3.5-flash-lite), system prompt + pantry + must-use + options
+        → JSON via responseSchema: { recipes: [{ title, description, cuisine, dietTags,
+          cookTimeMinutes, servings, ingredientsUsed, extraIngredients, steps[] }] }
+     5. zod-validate each recipe (drop malformed) → link used ingredients to pantry items
+        → save to the user's history (dedupe by contentHash) → return them
+        [Phase 6] also store embeddings
 ```
 
-- Gemini API key exists **only on the server**.
-- Free-tier limits: rate-limit `/api/recipes/suggest` per user (e.g. 10/hour) and show a friendly
-  "Try again shortly" on a 429 from Gemini.
-- If the model fails, return the closest results from hybrid search alone.
+- Code: `server/src/shared/ai/gemini.js` (client, 30 s timeout, error mapping), `server/src/modules/recipes/` (`prompt.js`, `service.js`).
+- Gemini API key exists **only on the server**. Grocery names are flattened to one line and the system prompt tells the model to treat them as data only.
+- Free-tier limits: `/api/recipes/suggest` is limited to 10/hour per user; a 429 from Gemini is shown as "The AI is busy right now".
+- [Phase 6] If the model fails, return the closest results from hybrid search alone (`fallback: true`).
 
 ## 11. API Summary
 
 | Module        | Endpoints |
 |---------------|-----------|
 | auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `POST /forgot-password` · `POST /change-password` · `POST /logout-all` |
-| pantry        | `GET/POST /api/groceries` · `GET/PUT/DELETE /api/groceries/:id` · `PATCH /api/groceries/:id/used` |
+| pantry        | `GET/POST /api/groceries` · `GET/PUT/DELETE /api/groceries/:id` · `PATCH /api/groceries/:id/status` · `GET /api/groceries/meta/categories` |
 | expiry        | `GET /api/groceries/summary` (counts) · notifications endpoints (section 8) |
 | recipes       | `POST /api/recipes/suggest` · `GET /api/recipes/search?q=` · `GET /api/recipes` (saved) |
 
@@ -240,7 +243,7 @@ MONGO_URI=
 JWT_SECRET=
 JWT_EXPIRES_IN=7d
 GEMINI_API_KEY=
-GEMINI_MODEL=            # free Flash-Lite model, e.g. confirm current name in Google AI Studio
+GEMINI_MODEL=gemini-3.5-flash-lite   # gemini-2.5-flash is no longer available to new users
 GEMINI_EMBED_MODEL=gemini-embedding-001
 EMBED_DIMENSIONS=1536
 DEFAULT_TIMEZONE=Asia/Kolkata
