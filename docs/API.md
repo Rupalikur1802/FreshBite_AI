@@ -74,9 +74,11 @@
 |                | POST   | `/auth/logout`                      | ✓    |
 |                | POST   | `/auth/logout-all`                  | ✓    |
 |                | GET    | `/auth/me`                          | ✓    |
+|                | GET    | `/auth/security-question`           | ✗    |
 |                | POST   | `/auth/forgot-password`             | ✗    |
 |                | POST   | `/auth/change-password`             | ✓    |
 | **users**      | PATCH  | `/users/me`                         | ✓    |
+|                | PUT    | `/users/me/security-answer`         | ✓    |
 | **pantry**     | GET    | `/groceries`                        | ✓    |
 |                | POST   | `/groceries`                        | ✓    |
 |                | GET    | `/groceries/:id`                    | ✓    |
@@ -107,7 +109,7 @@
 ```json
 // request
 { "name": "Anish", "email": "anish@example.com", "password": "Secret123",
-  "confirmPassword": "Secret123", "timezone": "Asia/Kolkata" }
+  "confirmPassword": "Secret123", "securityAnswer": "Green Valley School", "timezone": "Asia/Kolkata" }
 ```
 | Field             | Rules                                             |
 |-------------------|---------------------------------------------------|
@@ -115,12 +117,13 @@
 | `email`           | required, valid email, lowercased                 |
 | `password`        | required, 8–72 chars, at least 1 letter and 1 number |
 | `confirmPassword` | must equal `password`                             |
+| `securityAnswer`  | required, 2–60 chars: answer to "What was the name of your first school?" (normalised, bcrypt-hashed, never returned) |
 | `timezone`        | optional valid IANA name, default `Asia/Kolkata`  |
 
 **201** → sets `token` cookie
 ```json
 { "success": true, "data": { "user": { "id": "665f...a1", "name": "Anish",
-  "email": "anish@example.com", "timezone": "Asia/Kolkata", "createdAt": "..." } } }
+  "email": "anish@example.com", "timezone": "Asia/Kolkata", "hasSecurityAnswer": true, "createdAt": "..." } } }
 ```
 Errors: `400 VALIDATION_ERROR`, `409 EMAIL_TAKEN`, `429`.
 
@@ -139,15 +142,21 @@ Increments `tokenVersion` (every device is logged out) and clears the cookie. **
 ### GET `/auth/me`
 **200** `{ user }`. **401** if not logged in. The frontend calls this on app load to restore the session.
 
+### GET `/auth/security-question`
+Public. **200** `{ question: "What was the name of your first school?" }`
+
 ### POST `/auth/forgot-password`
-Sets a new password directly (no email is sent; the app sends no emails).
+Resets a forgotten password with the security question (the app sends no emails).
 ```json
-{ "email": "anish@example.com", "password": "NewSecret123", "confirmPassword": "NewSecret123" }
+{ "email": "anish@example.com", "securityAnswer": "green valley school",
+  "password": "NewSecret123", "confirmPassword": "NewSecret123" }
 ```
-Password rules are the same as signup.
+The answer is compared ignoring case and extra spaces. Password rules are the same as signup.
 **200** `{ message: "Password updated. Please log in." }`. All sessions for that account are revoked and the cookie is cleared.
-Errors: `404 NOT_FOUND` "No account found with this email", `400 VALIDATION_ERROR`, `429`.
-> ⚠️ Anyone who knows an account's email can set its password. Accepted for local/demo use; revisit before deployment.
+Errors:
+- `401 INVALID_CREDENTIALS` "Email or security answer is incorrect": wrong answer, unknown email **or** no answer set (same response and timing, so it doesn't reveal which).
+- `429 RATE_LIMITED` "Too many wrong answers. Try again in N minutes.": after **5 wrong answers in a row** the account's reset is locked for **15 minutes** (counter cleared by a correct answer). Also the per-IP limit of 5 requests/hour.
+- `400 VALIDATION_ERROR`.
 
 ### POST `/auth/change-password` 🔒
 ```json
@@ -165,6 +174,15 @@ Errors: `401 INVALID_CREDENTIALS` (wrong current password), `400`.
 { "name": "Anish K", "timezone": "Asia/Kolkata" }   // both optional
 ```
 **200** `{ user }`. Email changes are not supported in v1.
+
+### PUT `/users/me/security-answer` 🔒
+Set or change the security answer.
+```json
+{ "currentPassword": "Secret123", "securityAnswer": "Sunrise Public School" }
+```
+**200** `{ user, message }` (`user.hasSecurityAnswer: true`; the answer is never returned). Also clears any reset lockout.
+Errors: `401 INVALID_CREDENTIALS` (wrong current password), `400`.
+(Handled by the auth module's `accountRouter`, mounted at `/api/users`.)
 
 ---
 

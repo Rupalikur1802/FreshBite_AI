@@ -139,6 +139,7 @@ export default function Settings() {
       <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
       <Card title="Profile"><ProfileForm /></Card>
       <Card title="Change password" description="Other devices will be logged out."><ChangePasswordForm /></Card>
+      <Card title="Security question" description="Used to reset your password if you forget it."><SecurityQuestionForm /></Card>
       <Card title="Sessions" description="Signed in somewhere you don't recognise? End every session."><SessionsCard /></Card>
     </section>
   );

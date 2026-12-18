@@ -40,6 +40,13 @@ export default function Dashboard() {
       <h1 className="text-2xl font-bold text-slate-900">Hi, {user.name} 👋</h1>
       <p className="mt-2 text-slate-500">Here's what's in your kitchen today.</p>
 
+      {!user.hasSecurityAnswer && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-800">
+          <span>Set your security question so you can reset your password if you forget it.</span>
+          <Link to="/settings#security-question" className="font-medium underline">Set it now</Link>
+        </div>
+      )}
+
       {error && <p className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!summary && !error && <FullPageSpinner />}
 
