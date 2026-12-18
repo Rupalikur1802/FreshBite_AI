@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Settings from './pages/Settings.jsx';
 import Groceries from './pages/Groceries.jsx';
 import GroceryForm from './pages/GroceryForm.jsx';
+import Recipes from './pages/Recipes.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/groceries" element={<Groceries />} />
           <Route path="/groceries/new" element={<GroceryForm />} />
           <Route path="/groceries/:id/edit" element={<GroceryForm />} />
+          <Route path="/recipes" element={<Recipes />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

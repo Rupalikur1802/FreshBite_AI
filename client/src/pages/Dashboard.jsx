@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, ShoppingBasket, Package, Leaf, Clock, AlertOctagon } from 'lucide-react';
+import { Plus, ShoppingBasket, Package, Leaf, Clock, AlertOctagon, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getSummary } from '../api/expiry.js';
 import { getErrorMessage } from '../api/client.js';
@@ -72,7 +72,12 @@ export default function Dashboard() {
               <div className="mt-8 rounded-2xl border border-orange-200 bg-white p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold text-slate-900">Use these first</h2>
-                  <Link to="/groceries?tab=expiring" className="text-sm font-medium text-brand-600 hover:underline">See all</Link>
+                  <div className="flex items-center gap-4">
+                    <Link to="/groceries?tab=expiring" className="text-sm font-medium text-brand-600 hover:underline">See all</Link>
+                    <Link to="/recipes?go=1" className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700">
+                      <Sparkles className="h-4 w-4" /> Get recipes
+                    </Link>
+                  </div>
                 </div>
                 <ul className="mt-4 divide-y divide-slate-100">
                   {summary.expiringSoonItems.map((i) => (
@@ -88,9 +93,10 @@ export default function Dashboard() {
         </>
       )}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <ActionCard to="/groceries/new" icon={Plus} title="Add item" text="Log groceries you just bought" />
         <ActionCard to="/groceries" icon={ShoppingBasket} title="View groceries" text="See what's fresh, expiring or expired" />
+        <ActionCard to="/recipes?go=1" icon={Sparkles} title="Get recipes" text="AI ideas using what expires first" />
       </div>
     </section>
   );

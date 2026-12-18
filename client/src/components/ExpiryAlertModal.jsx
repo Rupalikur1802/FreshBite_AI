@@ -98,7 +98,8 @@ export default function ExpiryAlertModal() {
 
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="secondary" onClick={close}>Dismiss</Button>
-          <Button onClick={view}>View items</Button>
+          <Button variant="secondary" onClick={view}>View items</Button>
+          <Button onClick={() => { close(); navigate('/recipes?go=1'); }}>Get recipes</Button>
         </div>
       </div>
     </div>

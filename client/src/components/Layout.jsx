@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Leaf, LogOut, Settings as SettingsIcon, LayoutDashboard, ShoppingBasket } from 'lucide-react';
+import { Leaf, LogOut, Settings as SettingsIcon, LayoutDashboard, ShoppingBasket, ChefHat } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext.jsx';
 import NotificationBell from './NotificationBell.jsx';
@@ -27,6 +27,9 @@ function UserNav() {
       </NavLink>
       <NavLink to="/groceries" className={navClass}>
         <ShoppingBasket className="h-4 w-4" /> <span className="hidden sm:inline">Groceries</span>
+      </NavLink>
+      <NavLink to="/recipes" className={navClass}>
+        <ChefHat className="h-4 w-4" /> <span className="hidden sm:inline">Recipes</span>
       </NavLink>
       <NavLink to="/settings" className={navClass}>
         <SettingsIcon className="h-4 w-4" /> <span className="hidden sm:inline">Settings</span>

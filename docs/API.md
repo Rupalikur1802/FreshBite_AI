@@ -289,10 +289,12 @@ It also deletes **unread** reminders that are out of date: from an earlier day (
   "extraIngredients": [ { "name": "Cumin seeds", "quantity": "1 tsp" } ],
   "steps": [ "Heat oil...", "Add cumin..." ],
   "source": "ai",
+  "isPublic": false,
   "isSaved": false,
   "createdAt": "..."
 }
 ```
+`ingredientsUsed` are linked to the user's pantry items (`groceryItemId`, `expiringSoon` snapshot at suggestion time). An ingredient the AI lists as "used" but that isn't in the pantry is moved to `extraIngredients`. `dietTags` only contain `veg`, `vegan`, `jain`, `gluten_free`.
 
 ### POST `/recipes/suggest` 🔒
 Uses the user's active, non-expired pantry automatically, with expiring-soon items given priority.
@@ -303,9 +305,10 @@ Uses the user's active, non-expired pantry automatically, with expiring-soon ite
 | Field                 | Rules                                       |
 |-----------------------|---------------------------------------------|
 | `count`               | 1–5, default 3                              |
-| `mustUse`             | grocery item ids (must belong to the user); default = expiring-soon items |
-| `dietTags`            | optional filter                             |
-| `maxCookTimeMinutes`  | optional                                    |
+| `mustUse`             | up to 20 ids of the user's **active, non-expired** items (else `400`); default = expiring-soon items |
+| `dietTags`            | any of `veg`, `vegan`, `jain`, `gluten_free` |
+| `maxCookTimeMinutes`  | 5–240                                       |
+Unknown fields are rejected (`400`). Rate limit: 10 per hour per user.
 
 **200**
 ```json
@@ -315,11 +318,12 @@ Uses the user's active, non-expired pantry automatically, with expiring-soon ite
   "fallback": false
 } }
 ```
-- `fallback: true` means Gemini failed and the results come from hybrid search only.
-- Errors: `400` if the pantry has no usable items (`code: "EMPTY_PANTRY"`), `429 RATE_LIMITED`, `502 AI_UNAVAILABLE`.
-- Generated recipes are saved to the user's history (`isSaved: false`).
+- `fallback` is always `false` in Phase 5. From Phase 6, `true` will mean Gemini failed and the results come from hybrid search only.
+- Errors: `400 EMPTY_PANTRY` (no active, non-expired items; the AI is not called), `400 VALIDATION_ERROR`, `429 RATE_LIMITED` (our limit or Gemini's quota), `502 AI_UNAVAILABLE` (Gemini failed, timed out after 30 s, not configured, or returned no usable recipe).
+- Malformed recipes in the AI answer are dropped; the valid ones are returned.
+- Generated recipes are saved to the user's history (`isSaved: false`). The same recipe (same title + ingredients) is not stored twice.
 
-### GET `/recipes/search` 🔒
+### GET `/recipes/search` 🔒 *(Phase 6, not built yet)*
 Hybrid search (BM25 + cosine, merged with RRF) over public recipes and the user's own.
 | Query       | Values                                             | Default  |
 |-------------|----------------------------------------------------|----------|
