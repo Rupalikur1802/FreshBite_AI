@@ -13,6 +13,7 @@ import { authRouter } from './modules/auth/index.js';
 import { usersRouter } from './modules/users/index.js';
 import { pantryRouter } from './modules/pantry/index.js';
 import { summaryRouter, notificationsRouter } from './modules/expiry/index.js';
+import { recipesRouter } from './modules/recipes/index.js';
 
 export function createApp() {
   const app = express();
@@ -40,7 +41,7 @@ export function createApp() {
   app.use('/api/groceries', summaryRouter); // before pantry: /summary is not an :id
   app.use('/api/groceries', pantryRouter);
   app.use('/api/notifications', notificationsRouter);
-  // app.use('/api/recipes', recipesRouter);     // Phase 5
+  app.use('/api/recipes', recipesRouter);
 
   app.use(notFound);
   app.use(errorHandler);

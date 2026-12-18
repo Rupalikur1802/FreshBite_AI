@@ -19,7 +19,8 @@ const envSchema = z.object({
 
   // Needed from later phases; optional for now.
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().optional(),
+  // gemini-2.5-flash is no longer available to new users (checked 2026-12-18)
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
   EMBED_DIMENSIONS: z.coerce.number().int().positive().default(1536),
 
