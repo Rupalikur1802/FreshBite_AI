@@ -210,14 +210,130 @@ function RecipeList({ saved }) {
   );
 }
 
+const MODES = [
+  { key: 'hybrid', label: 'Hybrid', title: 'Words + meaning (best results)' },
+  { key: 'keyword', label: 'Keywords', title: 'Exact words only' },
+  { key: 'semantic', label: 'Meaning', title: 'Similar meaning, even with different words' },
+];
+
+function RecipeSearch({ query, onQuery }) {
+  const [text, setText] = useState(query);
+  const [mode, setMode] = useState('hybrid');
+  const [dietTags, setDietTags] = useState([]);
+  const [results, setResults] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => setText(query), [query]);
+
+  // Debounce typing → URL (?q=), so searches survive refresh/back.
+  useEffect(() => {
+    const t = setTimeout(() => onQuery(text.trim()), 400);
+    return () => clearTimeout(t);
+  }, [text, onQuery]);
+
+  useEffect(() => {
+    if (query.length < 2) {
+      setResults(null);
+      setError('');
+      return undefined;
+    }
+    let alive = true;
+    setLoading(true);
+    setError('');
+    searchRecipes({ q: query, mode, dietTags })
+      .then((r) => alive && setResults(r))
+      .catch((err) => alive && setError(getErrorMessage(err)))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [query, mode, dietTags]);
+
+  const toggleDiet = (t) => setDietTags((d) => (d.includes(t) ? d.filter((x) => x !== t) : [...d, t]));
+  const update = (r) => setResults((list) => list.map((x) => (x.id === r.id ? r : x)));
+  const remove = (id) => setResults((list) => list.filter((x) => x.id !== id));
+
+  return (
+    <div className="mt-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-64 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder='Search recipes, e.g. "spinach paneer" or "something light with greens"'
+            className={`${inputClass()} pl-9`}
+            aria-label="Search recipes"
+          />
+        </div>
+        <div className="inline-flex rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Search mode">
+          {MODES.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              title={m.title}
+              onClick={() => setMode(m.key)}
+              aria-pressed={mode === m.key}
+              className={`rounded-md px-3 py-1.5 text-sm ${mode === m.key ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {query.length >= 2 && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Object.entries(DIET_LABELS).map(([k, label]) => (
+              <Chip key={k} active={dietTags.includes(k)} onClick={() => toggleDiet(k)}>{label}</Chip>
+            ))}
+          </div>
+          <h2 className="mt-5 text-sm font-semibold text-slate-700">
+            Results for “{query}” {results && !loading && <span className="font-normal text-slate-400">· {results.length} found</span>}
+          </h2>
+          {loading && <FullPageSpinner />}
+          {!loading && error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+          {!loading && !error && results?.length === 0 && (
+            <p className="py-10 text-center text-slate-500">No recipes match. Try other words, the “Meaning” mode, or generate new ideas below.</p>
+          )}
+          {!loading && results?.length > 0 && (
+            <div className="mt-4 grid gap-5 lg:grid-cols-2">
+              {results.map((r) => <RecipeCard key={r.id} recipe={r} onChange={update} onDelete={remove} />)}
+            </div>
+          )}
+          <hr className="my-8 border-slate-200" />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Recipes() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'suggest';
+  const query = params.get('q') ?? '';
+
+  const setQuery = useCallback(
+    (q) =>
+      setParams((p) => {
+        if ((p.get('q') ?? '') === q) return p;
+        const n = new URLSearchParams(p);
+        if (q) n.set('q', q);
+        else n.delete('q');
+        return n;
+      }, { replace: true }),
+    [setParams],
+  );
 
   return (
     <section>
       <h1 className="text-2xl font-bold text-slate-900">AI Recipes</h1>
       <p className="mt-1 text-slate-500">Meal ideas from what you already have, using items that expire soon first.</p>
+
+      <RecipeSearch query={query} onQuery={setQuery} />
 
       <div className="mt-6 mb-5 flex gap-1 border-b border-slate-200">
         {TABS.map((t) => (
