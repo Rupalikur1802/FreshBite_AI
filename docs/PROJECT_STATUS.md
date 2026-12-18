@@ -3,8 +3,9 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 6, Hybrid Search ✅ → next: Phase 7, Recipe Seeding (or Phase 8, Testing & Polish)
-**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders + AI recipes + hybrid search done
+**Status:** ✅ **Project complete (v1.0, 2026-12-18).** All planned features are built and tested.
+Recipe seeding (Phase 7) and extra polish (Phase 8) were set aside by decision; deployment is for later.
+**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders + AI recipes + hybrid search done · Tests 127/127
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -21,8 +22,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 4  | Expiry tracking & reminders                | ✅     | 21 expiry tests pass (incl. data isolation) |
 | 5  | AI recipes: Gemini generation              | ✅     | 18 recipe tests pass (Gemini mocked)   |
 | 6  | Search: hybrid BM25 + vector               | ✅     | 19 search tests; both Atlas indexes READY |
-| 7  | Recipe seeding pipeline                    | ⏸️     | deferred: seed later, design ready      |
-| 8  | Testing & polish                           | ⏳     |                                        |
+| 7  | Recipe seeding pipeline                    | ⏸️     | not needed for v1 (decided 2026-12-18); design ready in DATABASE.md §6 |
+| 8  | Testing & polish                           | ⏸️     | not needed for v1; data-isolation tests already done in every module |
 | 9  | Deployment                                 | ⏸️     | deferred: decided later                 |
 
 ---
@@ -91,9 +92,10 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 ### Phase 7: Seeding ⏸️
 - [ ] Seed runner + adapters + batches + rollback *(`embed:missing` already exists)*
 
-### Phase 8: Testing & Polish ⏳
-- [ ] Data isolation tests (user A cannot see user B)
-- [ ] Responsive UI, loading and empty states, error messages
+### Phase 8: Testing & Polish ⏸️ (optional, after v1)
+- [x] Data isolation tests (user A cannot see user B): done in auth, pantry, expiry, recipes and search tests
+- [x] Loading, empty and error states on every page
+- [ ] Optional later: shrink the 670 kB bundle, review npm audit warnings, clean old data out of the shared `test` database
 
 ---
 
@@ -128,6 +130,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-18 | FreshBite uses its **own `freshbite` database** (it had been writing into `test`, shared with another app's `users`/`notifications`) |
 | 2026-12-18 | Recipe model: **`gemini-3.5-flash-lite`** (default in code). `gemini-2.5-flash` returns 404 "no longer available to new users" |
 | 2026-12-18 | Phase 5 generates from the pantry alone; RAG context + search fallback come with hybrid search in Phase 6 *(done)* |
+| 2026-12-18 | **v1 is complete** without recipe seeding (Phase 7) or extra polish (Phase 8); both stay possible later |
 | 2026-12-18 | Search indexes are managed in code (`searchIndexes.js` + `npm run search:setup`), not by hand in the Atlas UI |
 | 2026-12-18 | Tests never use the real Gemini key (`GEMINI_API_KEY` ignored when `NODE_ENV=test`); Atlas Search stages are faked in tests |
 
@@ -161,3 +164,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-18 | Phase 5 AI recipes: Gemini client, recipes module, Recipes page + "Get recipes" buttons, tests 100/100 pass, build OK |
 | 2026-12-18 | Fixed GEMINI_MODEL in .env; moved to own `freshbite` database; security question for password reset, tests 108/108 pass, build OK |
 | 2026-12-18 | Phase 6 hybrid search: embeddings, Atlas indexes READY, `/recipes/search`, RAG + fallback, search UI, tests 127/127 pass, build OK |
+| 2026-12-18 | **Project marked complete (v1.0).** |
