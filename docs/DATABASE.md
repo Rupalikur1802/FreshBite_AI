@@ -54,6 +54,10 @@
 | `timezone`     | String   | IANA name, default `"Asia/Kolkata"`                       |
 | `tokenVersion` | Number   | default `0`; incremented on password reset / logout-all   |
 | `lastLoginAt`  | Date     | optional                                                  |
+| `securityAnswerHash` | String | bcrypt of the normalised answer to "What was the name of your first school?", `select: false`, never returned |
+| `hasSecurityAnswer` | Boolean | default `false`; returned so the website can prompt users without one |
+| `resetFailedCount` | Number | wrong security answers in a row (reset on success / lock) |
+| `resetLockedUntil` | Date  | set for 15 min after 5 wrong answers; `null` otherwise    |
 | `createdAt` / `updatedAt` | Date | auto                                             |
 
 **Indexes:** `{ email: 1 }` unique.
@@ -65,8 +69,8 @@
 
 ### 3.2 ~~`password_resets`~~ (removed 2026-12-18)
 
-No longer used: the app sends no emails, so there are no reset tokens. Forgot password sets the new password
-directly (see API.md §3). If a `passwordresets` collection exists in Atlas from earlier testing, it can be dropped.
+No longer used: the app sends no emails, so there are no reset tokens. Forgot password is checked with the
+security answer stored on the user (see §3.1 and API.md §3).
 
 ### 3.3 `grocery_items`
 

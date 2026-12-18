@@ -51,11 +51,12 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] User model (bcryptjs cost 12, `tokenVersion`, timezone)
 - [x] Signup / Login / Logout / Logout-all / Me
 - [x] JWT in httpOnly cookie + `requireAuth` middleware (checks `tokenVersion`)
-- [x] Forgot password: email + new password set directly on the page (no emails; Resend removed 2026-12-18)
+- [x] Forgot password with **security question** ("first school"): email + answer + new password, generic errors, 5-wrong-answer 15-min lockout (no emails; Resend removed 2026-12-18)
+- [x] Security answer set at signup, changeable in Settings; dashboard banner for accounts without one
 - [x] Change password (keeps this device, logs out others)
 - [x] `PATCH /users/me`
 - [x] Frontend: Register, Login, Forgot password, Settings pages; AuthContext; ProtectedRoute / PublicOnlyRoute; header
-- [x] Tests for auth flows (`tests/auth.test.js` 22, `tests/users.test.js` 4, in-memory MongoDB)
+- [x] Tests for auth flows (`tests/auth.test.js` 30, `tests/users.test.js` 4, in-memory MongoDB)
 
 ### Phase 3: Pantry ✅
 - [x] GroceryItem model + indexes, `normalizedName` (singular/plural matching)
@@ -119,7 +120,9 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Reminder sync replaces yesterday's unread reminders with today's and drops ones for used/deleted/changed items, so the bell shows one current reminder per item; read ones kept 30 days (API.md §6 updated) |
 | 2026-12-17 | Login pop-up checks once per user per day (`localStorage`), even if nothing was expiring at that moment |
 | 2026-12-18 | Website runs on port **5180** (`strictPort`) so it doesn't clash with another local project on 5173 |
-| 2026-12-18 | **No emails.** Resend removed. Forgot password = email + new password on the page (user's choice over recovery code / security question); logs out all devices; unknown email → 404 |
+| 2026-12-18 | **No emails.** Resend removed. Forgot password = email + new password on the page (user's choice over recovery code / security question); logs out all devices; unknown email → 404 *(superseded below)* |
+| 2026-12-18 | **Forgot password secured with a security question** ("What was the name of your first school?", user's choice). Answer normalised + bcrypt-hashed; same 401 for wrong answer / unknown email / no answer; 5 wrong answers → 15-min lock per account |
+| 2026-12-18 | FreshBite uses its **own `freshbite` database** (it had been writing into `test`, shared with another app's `users`/`notifications`) |
 | 2026-12-18 | Recipe model: **`gemini-3.5-flash-lite`** (default in code). `gemini-2.5-flash` returns 404 "no longer available to new users" |
 | 2026-12-18 | Phase 5 generates from the pantry alone; RAG context + search fallback come with hybrid search in Phase 6 |
 
@@ -136,7 +139,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
 - Client JS bundle is **661 kB** (191 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3, 638 kB in Phase 4; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
-- ⚠️ **Forgot password has no identity check:** anyone who knows an account's email can set its password. Accepted for local/demo use. **Must be revisited before deployment** (e.g. recovery code at signup, security question, or email verification).
+- Password reset relies on a security question: much safer than email-only (fixed 2026-12-18), but answers can be guessed by people who know the user. Consider an emailed link or 2FA before a public launch.
+- Old FreshBite test data is still in the shared `test` database (`groceryitems`, `recipes`, `passwordresets`, and FreshBite documents in `users`/`notifications`); clean up carefully, as `users`/`notifications` belong to another app too.
 
 ## 6. Session Log
 
@@ -150,3 +154,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Phase 4 reminders: expiry module, dashboard counts, bell, login pop-up, tests 80/80 pass, build OK |
 | 2026-12-18 | Atlas connection verified; website moved to port 5180; Resend removed, forgot password now sets the password directly; tests 82/82 pass, build OK |
 | 2026-12-18 | Phase 5 AI recipes: Gemini client, recipes module, Recipes page + "Get recipes" buttons, tests 100/100 pass, build OK |
+| 2026-12-18 | Fixed GEMINI_MODEL in .env; moved to own `freshbite` database; security question for password reset, tests 108/108 pass, build OK |

@@ -24,14 +24,14 @@ FreshBite AI helps users **track groceries**, **see which ingredients are close 
 ### 3.0 Authentication
 
 #### 3.0.1 Registration
-- Fields: **Name**, **Email**, **Password**, **Confirm Password**
+- Fields: **Name**, **Email**, **Password**, **Confirm Password**, **Security question** ("What was the name of your first school?")
 - Validation:
   - All fields required
   - Valid email format
   - Email must be unique
-  - Password at least 6 characters
+  - Password at least 8 characters, with a letter and a number
   - Password and Confirm Password must match
-- Passwords hashed with **bcrypt** before saving
+- Passwords and the security answer are hashed with **bcrypt** before saving
 - On success: redirect to Login (or log the user in automatically)
 
 #### 3.0.2 Login
@@ -44,6 +44,13 @@ FreshBite AI helps users **track groceries**, **see which ingredients are close 
 - Backend `auth` middleware checks the token on every protected API
 - **Logout** clears the token and redirects to Login
 - Each user sees only their own data
+
+#### 3.0.4 Forgot Password (no emails)
+- Fields: **Email**, **answer to the security question**, **New password**, **Confirm**
+- Answer is checked ignoring capital letters and extra spaces
+- Wrong answer / unknown email give the same message; 5 wrong answers lock reset for 15 minutes
+- On success: password changed, all devices logged out, redirect to Login
+- Security answer can be set or changed in **Settings** (current password required)
 
 ---
 

@@ -66,7 +66,7 @@ client/src/
 ├── api/          # axios instance (withCredentials: true) + per-module calls
 ├── context/      # AuthContext (current user), NotificationContext
 ├── components/   # Navbar, NotificationBell, ItemCard, StatusBadge, RecipeCard, ...
-├── pages/        # Register, Login, ForgotPassword, ResetPassword, Dashboard, Groceries, ItemForm, Recipes
+├── pages/        # Register, Login, ForgotPassword, Dashboard, Groceries, GroceryForm, Recipes, Settings
 ├── routes/       # ProtectedRoute, PublicOnlyRoute
 └── App.jsx
 ```
@@ -107,11 +107,18 @@ Every customer sees **only their own data**.
 
 **Current user** `GET /api/auth/me` → returns user (frontend calls this on load to restore the session).
 
-**Forgot password** `POST /api/auth/forgot-password { email, password, confirmPassword }` (no emails; decided 2026-12-18)
-1. Validate (same password rules as signup) → find the user by email, else `404 "No account found with this email"`.
-2. Hash the new password, increment `tokenVersion` (logs out all devices), clear the cookie.
-3. ⚠️ Anyone who knows an account's email can do this. Accepted for local/demo use; revisit before deployment
-   (e.g. a recovery code shown at signup, or email verification).
+**Security question** (no emails): one fixed question, *"What was the name of your first school?"*, answered at signup.
+The answer is normalised (trim, lower-case, collapse spaces) and bcrypt-hashed into `users.securityAnswerHash` (`select: false`);
+it can be changed in Settings with the current password (`PUT /api/users/me/security-answer`). Code: `server/src/modules/auth/securityQuestion.js`.
+
+**Forgot password** `POST /api/auth/forgot-password { email, securityAnswer, password, confirmPassword }`
+1. Validate (same password rules as signup).
+2. If the account's reset is locked (`resetLockedUntil` in the future) → `429 "Too many wrong answers. Try again in N minutes."`
+3. Unknown email, no answer set, or wrong answer → the same `401 "Email or security answer is incorrect"` (dummy bcrypt
+   compare for unknown emails so timing matches). A wrong answer increments `resetFailedCount`; **5 in a row lock the reset for 15 minutes**.
+4. Correct → set the new password hash, clear the counter/lock, increment `tokenVersion` (logs out all devices), clear the cookie.
+5. Accounts created before 2026-12-18 without an answer see a dashboard banner to set one.
+- Limits: security answers can be guessed by people who know the user; safer than email-only, weaker than an emailed link or 2FA.
 
 ## 6. Data Models
 
@@ -120,6 +127,8 @@ User {
   name, email (unique, lowercase), passwordHash (select:false),
   timezone: String  // default "Asia/Kolkata"; can be set from browser at signup
   tokenVersion: Number (default 0),
+  securityAnswerHash (select:false), hasSecurityAnswer: Boolean,
+  resetFailedCount: Number, resetLockedUntil: Date,
   createdAt, updatedAt
 }
 
@@ -227,12 +236,12 @@ User clicks "Get recipes"                                  (built in Phase 5 ✅
 
 | Module        | Endpoints |
 |---------------|-----------|
-| auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `POST /forgot-password` · `POST /change-password` · `POST /logout-all` |
+| auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `GET /security-question` · `POST /forgot-password` · `POST /change-password` · `POST /logout-all` · (`PUT /api/users/me/security-answer`) |
 | pantry        | `GET/POST /api/groceries` · `GET/PUT/DELETE /api/groceries/:id` · `PATCH /api/groceries/:id/status` · `GET /api/groceries/meta/categories` |
 | expiry        | `GET /api/groceries/summary` (counts) · notifications endpoints (section 8) |
 | recipes       | `POST /api/recipes/suggest` · `GET /api/recipes/search?q=` · `GET /api/recipes` (saved) |
 
-All except signup/login/logout/forgot-password require `requireAuth`.
+All except signup/login/logout/forgot-password/security-question require `requireAuth`.
 
 ## 12. Environment Variables (`server/.env`, never committed)
 

@@ -65,7 +65,7 @@ The production frontend build is generated in `client/dist`.
 
 ## Progress
 - ✅ Project setup
-- ✅ Authentication: register, login, logout (all devices), forgot password (set a new one directly with your email, no emails sent), change password, profile settings.
+- ✅ Authentication: register, login, logout (all devices), forgot password secured by a security question (no emails sent), change password, profile settings.
 - ✅ Pantry: add, edit, mark used/discarded, restore and delete groceries; fresh / expiring soon / expired badges; search, filters and sorting.
 - ✅ Expiry reminders: dashboard counts and "use these first" list, bell icon with reminders, once-a-day pop-up for expiring/expired items.
 - ✅ AI recipes (Gemini): recipes from your own groceries, expiring items used first; diet and time options; save favourites, history.
