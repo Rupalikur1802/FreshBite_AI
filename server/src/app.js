@@ -9,7 +9,7 @@ import { dbStatus } from './shared/db/connect.js';
 import { sendSuccess } from './shared/utils/response.js';
 import { generalLimiter } from './shared/middleware/rateLimit.js';
 import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
-import { authRouter } from './modules/auth/index.js';
+import { authRouter, accountRouter } from './modules/auth/index.js';
 import { usersRouter } from './modules/users/index.js';
 import { pantryRouter } from './modules/pantry/index.js';
 import { summaryRouter, notificationsRouter } from './modules/expiry/index.js';
@@ -38,6 +38,7 @@ export function createApp() {
   // ── Module routers (mounted as each module is built) ──
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/users', accountRouter); // PUT /me/security-answer
   app.use('/api/groceries', summaryRouter); // before pantry: /summary is not an :id
   app.use('/api/groceries', pantryRouter);
   app.use('/api/notifications', notificationsRouter);

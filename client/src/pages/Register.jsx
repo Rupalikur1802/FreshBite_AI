@@ -6,15 +6,18 @@ import PasswordInput from '../components/PasswordInput.jsx';
 import Button from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useForm } from '../hooks/useForm.js';
+import { useSecurityQuestion } from '../hooks/useSecurityQuestion.js';
 
 export default function Register() {
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const question = useSecurityQuestion();
   const { bind, submitting, handleSubmit, setErrors } = useForm({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
+    securityAnswer: '',
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -49,6 +52,16 @@ export default function Register() {
           {...bind('password')}
         />
         <PasswordInput label="Confirm password" autoComplete="new-password" required {...bind('confirmPassword')} />
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <FormInput
+            label={`Security question: ${question}`}
+            autoComplete="off"
+            maxLength={60}
+            hint="You'll need this to reset your password if you forget it. Capital letters don't matter."
+            required
+            {...bind('securityAnswer')}
+          />
+        </div>
         <Button type="submit" loading={submitting} className="w-full">Create account</Button>
       </form>
     </AuthCard>

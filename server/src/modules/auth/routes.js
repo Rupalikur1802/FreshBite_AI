@@ -16,3 +16,9 @@ authRouter.post('/logout-all', requireAuth, asyncHandler(c.logoutAll));
 authRouter.get('/me', requireAuth, c.me);
 authRouter.post('/forgot-password', forgotPasswordLimiter, validate({ body: v.forgotPasswordSchema }), asyncHandler(c.forgotPassword));
 authRouter.post('/change-password', requireAuth, validate({ body: v.changePasswordSchema }), asyncHandler(c.changePassword));
+authRouter.get('/security-question', c.securityQuestion);
+
+// Account routes that need auth's password/answer hashing. Mounted at /api/users
+// (kept in the auth module so users → auth stays a one-way dependency).
+export const accountRouter = Router();
+accountRouter.put('/me/security-answer', requireAuth, validate({ body: v.securityAnswerSchema }), asyncHandler(c.setSecurityAnswer));

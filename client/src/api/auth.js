@@ -10,3 +10,5 @@ export const me = () => api.get('/auth/me').then(data);
 export const forgotPassword = (body) => api.post('/auth/forgot-password', body).then(data);
 export const changePassword = (body) => api.post('/auth/change-password', body).then(data);
 export const updateMe = (body) => api.patch('/users/me', body).then(data);
+export const getSecurityQuestion = () => api.get('/auth/security-question').then((r) => r.data.data.question);
+export const setSecurityAnswer = (body) => api.put('/users/me/security-answer', body).then(data);

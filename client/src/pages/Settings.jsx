@@ -6,8 +6,36 @@ import PasswordInput from '../components/PasswordInput.jsx';
 import Button from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useForm } from '../hooks/useForm.js';
-import { updateMe, changePassword } from '../api/auth.js';
+import { updateMe, changePassword, setSecurityAnswer } from '../api/auth.js';
 import { getErrorMessage } from '../api/client.js';
+import { useSecurityQuestion } from '../hooks/useSecurityQuestion.js';
+
+function SecurityQuestionForm() {
+  const { user, setUser } = useAuth();
+  const question = useSecurityQuestion();
+  const empty = { securityAnswer: '', currentPassword: '' };
+  const { bind, submitting, handleSubmit, setValues } = useForm(empty);
+
+  const onSubmit = handleSubmit(async (v) => {
+    const { user: updated } = await setSecurityAnswer(v);
+    setUser(updated);
+    setValues(empty);
+    toast.success('Security answer saved');
+  });
+
+  return (
+    <form id="security-question" onSubmit={onSubmit} className="space-y-4" noValidate>
+      <p className={`text-sm ${user.hasSecurityAnswer ? 'text-green-700' : 'text-orange-700'}`}>
+        {user.hasSecurityAnswer
+          ? '✓ Set. You can use it to reset your password.'
+          : 'Not set yet. Set it so you can reset your password if you forget it.'}
+      </p>
+      <FormInput label={question} autoComplete="off" maxLength={60} hint="Capital letters don't matter." {...bind('securityAnswer')} />
+      <PasswordInput label="Current password" autoComplete="current-password" {...bind('currentPassword')} />
+      <Button type="submit" loading={submitting}>{user.hasSecurityAnswer ? 'Change answer' : 'Save answer'}</Button>
+    </form>
+  );
+}
 
 function Card({ title, description, children }) {
   return (

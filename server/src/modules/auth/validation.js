@@ -21,12 +21,19 @@ const matches = (field, confirm = 'confirmPassword') => (v, ctx) => {
   }
 };
 
+const securityAnswer = z
+  .string({ required_error: 'Please answer the security question' })
+  .trim()
+  .min(2, 'Answer must be at least 2 characters')
+  .max(60, 'Answer must be at most 60 characters');
+
 export const signupSchema = z
   .object({
     name: nameSchema,
     email,
     password,
     confirmPassword: z.string({ required_error: 'Please confirm your password' }),
+    securityAnswer,
     timezone: timezoneSchema.optional(),
   })
   .superRefine(matches('password'));
@@ -36,14 +43,20 @@ export const loginSchema = z.object({
   password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
 });
 
-// Email + new password, no emailed link (see auth/service.js forgotPassword)
+// Email + security answer + new password (see auth/service.js forgotPassword)
 export const forgotPasswordSchema = z
   .object({
     email,
+    securityAnswer: z.string({ required_error: 'Please answer the security question' }).trim().min(1, 'Please answer the security question').max(60),
     password,
     confirmPassword: z.string({ required_error: 'Please confirm your password' }),
   })
   .superRefine(matches('password'));
+
+export const securityAnswerSchema = z.object({
+  currentPassword: z.string({ required_error: 'Current password is required' }).min(1, 'Current password is required'),
+  securityAnswer,
+});
 
 export const changePasswordSchema = z
   .object({

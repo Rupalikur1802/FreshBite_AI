@@ -5,6 +5,7 @@ export const VALID_USER = {
   email: 'test@example.com',
   password: 'Secret123',
   confirmPassword: 'Secret123',
+  securityAnswer: 'Green Valley School',
   timezone: 'Asia/Kolkata',
 };
 

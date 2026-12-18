@@ -1,11 +1,14 @@
 import { User } from './model.js';
 
-const withPw = (query, withPassword) => (withPassword ? query.select('+passwordHash') : query);
+// Hidden fields are only loaded when asked for.
+const withSecrets = (query, { withPassword = false, withSecurityAnswer = false } = {}) => {
+  const extra = [withPassword && '+passwordHash', withSecurityAnswer && '+securityAnswerHash'].filter(Boolean);
+  return extra.length ? query.select(extra.join(' ')) : query;
+};
 
-export const findById = (id, { withPassword = false } = {}) => withPw(User.findById(id), withPassword);
+export const findById = (id, opts) => withSecrets(User.findById(id), opts);
 
-export const findByEmail = (email, { withPassword = false } = {}) =>
-  withPw(User.findOne({ email: email.toLowerCase().trim() }), withPassword);
+export const findByEmail = (email, opts) => withSecrets(User.findOne({ email: email.toLowerCase().trim() }), opts);
 
 export const create = (data) => User.create(data);
 
