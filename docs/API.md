@@ -39,7 +39,6 @@
 | HTTP | `code`                 | When                                               |
 |------|------------------------|----------------------------------------------------|
 | 400  | `VALIDATION_ERROR`     | body / query / params fail validation              |
-| 400  | `INVALID_TOKEN`        | reset token invalid, used or expired               |
 | 401  | `UNAUTHENTICATED`      | missing, invalid or revoked JWT                     |
 | 401  | `INVALID_CREDENTIALS`  | wrong email or password (same message for both)    |
 | 404  | `NOT_FOUND`            | resource missing **or owned by another user**      |

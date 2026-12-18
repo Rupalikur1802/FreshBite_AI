@@ -20,9 +20,9 @@
        │ 1                          │ 1
        │                            │
        │ *                          │ *
-┌──────▼──────────┐       ┌────────▼────────┐
-│ password_resets │       │  notifications  │◀──── * (users 1)
-└─────────────────┘       └─────────────────┘
+       │                   ┌────────▼────────┐
+       │                   │  notifications  │◀──── * (users 1)
+       │                   └─────────────────┘
        │ 1 (users)
        │ *
 ┌──────▼───────┐  * ┌───────────────┐
@@ -34,7 +34,6 @@
 | Collection        | Owner        | Purpose                                       |
 |-------------------|--------------|-----------------------------------------------|
 | `users`           | (none, root) | accounts, credentials, preferences            |
-| `password_resets` | user         | single-use reset tokens (auto-expire)         |
 | `grocery_items`   | user         | the user's pantry                             |
 | `notifications`   | user         | reminders shown under the bell icon           |
 | `recipes`         | user or public | AI-generated (per user) + seeded (public) recipes, with BM25 text + vector |
@@ -64,17 +63,10 @@
   "timezone": "Asia/Kolkata", "tokenVersion": 0, "createdAt": "2026-12-17T10:00:00Z" }
 ```
 
-### 3.2 `password_resets`
+### 3.2 ~~`password_resets`~~ (removed 2026-12-18)
 
-| Field       | Type     | Rules                                                |
-|-------------|----------|------------------------------------------------------|
-| `userId`    | ObjectId | ref `users`, required, indexed                       |
-| `tokenHash` | String   | SHA-256 of the emailed token, **unique**             |
-| `expiresAt` | Date     | now + 15 min, **TTL index** (`expireAfterSeconds: 0`) |
-| `usedAt`    | Date     | null until used                                      |
-
-**Indexes:** `{ tokenHash: 1 }` unique · `{ expiresAt: 1 }` TTL · `{ userId: 1 }`.
-When a new reset is requested, delete the user's older unused tokens.
+No longer used: the app sends no emails, so there are no reset tokens. Forgot password sets the new password
+directly (see API.md §3). If a `passwordresets` collection exists in Atlas from earlier testing, it can be dropped.
 
 ### 3.3 `grocery_items`
 
@@ -197,12 +189,12 @@ One collection holds **both** user-specific AI recipes and the public seeded lib
 |-------------------------------|-----------------------------------------------------------------|
 | a grocery item is deleted     | delete its notifications; recipes keep `basedOnItems` (history) |
 | a grocery item is marked used | delete its unread notifications                                 |
-| a user deletes their account (future) | delete their grocery_items, notifications, password_resets, and recipes where `userId` = them; public recipes untouched |
+| a user deletes their account (future) | delete their grocery_items, notifications and recipes where `userId` = them; public recipes untouched |
 | a seed batch is rolled back   | `deleteMany({ seedBatchId })`, batch `status = rolled_back`     |
 
 ## 5. Data Isolation Checklist
 
-- [ ] `userId` is `required` on `grocery_items`, `notifications`, `password_resets`, and on `recipes` when `source = ai`
+- [ ] `userId` is `required` on `grocery_items`, `notifications`, and on `recipes` when `source = ai`
 - [ ] Repositories take `userId` as the **first argument** and always include it in the filter
 - [ ] No route reads `userId` from body / params / query
 - [ ] `$search` and `$vectorSearch` always apply the scope filter

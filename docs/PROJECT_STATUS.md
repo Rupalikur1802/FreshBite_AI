@@ -40,7 +40,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 ### Phase 1: Project Setup ✅
 - [x] `server/`: Express 5 app, modular folder structure, env config validation (zod)
-- [ ] MongoDB Atlas cluster + connection *(code ready; needs your `MONGO_URI` in root `.env`)*
+- [x] MongoDB Atlas cluster + connection (verified 2026-12-18)
 - [x] Shared: error handler, response helpers, zod validation, helmet, CORS, rate limit
 - [x] `GET /api/health` (+ 3 passing tests in `tests/`)
 - [x] `client/`: React 19 (Vite 6) + Tailwind v4 + React Router 7 + Axios, placeholder pages, health status page
@@ -51,11 +51,11 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - [x] User model (bcryptjs cost 12, `tokenVersion`, timezone)
 - [x] Signup / Login / Logout / Logout-all / Me
 - [x] JWT in httpOnly cookie + `requireAuth` middleware (checks `tokenVersion`)
-- [x] Forgot / Reset password (Resend email, 15-min single-use hashed token; console fallback without a key)
+- [x] Forgot password: email + new password set directly on the page (no emails; Resend removed 2026-12-18)
 - [x] Change password (keeps this device, logs out others)
 - [x] `PATCH /users/me`
-- [x] Frontend: Register, Login, Forgot, Reset, Settings pages; AuthContext; ProtectedRoute / PublicOnlyRoute; header
-- [x] Tests for auth flows (`tests/auth.test.js` 20, `tests/users.test.js` 4, in-memory MongoDB)
+- [x] Frontend: Register, Login, Forgot password, Settings pages; AuthContext; ProtectedRoute / PublicOnlyRoute; header
+- [x] Tests for auth flows (`tests/auth.test.js` 22, `tests/users.test.js` 4, in-memory MongoDB)
 
 ### Phase 3: Pantry ✅
 - [x] GroceryItem model + indexes, `normalizedName` (singular/plural matching)
@@ -98,7 +98,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Stack: MERN (React + Tailwind, Node + Express, MongoDB Atlas)            |
 | 2026-12-17 | Modular monolith architecture                                            |
 | 2026-12-17 | Auth: single JWT in httpOnly cookie, `tokenVersion` for revocation, bcrypt |
-| 2026-12-17 | Password reset emails via Resend                                         |
+| 2026-12-17 | ~~Password reset emails via Resend~~ (replaced 2026-12-18, see below)    |
 | 2026-12-17 | Every user's data isolated by `userId` taken from the token only         |
 | 2026-12-17 | Search: hybrid BM25 (Atlas Search) + cosine (Atlas Vector Search), merged by RRF |
 | 2026-12-17 | Embeddings: `gemini-embedding-001`, 1536 dims, L2-normalized             |
@@ -116,6 +116,8 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Groceries list accepts `status=inactive` (used + discarded) for the Used/Discarded tab (API.md §5 updated) |
 | 2026-12-17 | Reminder sync replaces yesterday's unread reminders with today's and drops ones for used/deleted/changed items, so the bell shows one current reminder per item; read ones kept 30 days (API.md §6 updated) |
 | 2026-12-17 | Login pop-up checks once per user per day (`localStorage`), even if nothing was expiring at that moment |
+| 2026-12-18 | Website runs on port **5180** (`strictPort`) so it doesn't clash with another local project on 5173 |
+| 2026-12-18 | **No emails.** Resend removed. Forgot password = email + new password on the page (user's choice over recovery code / security question); logs out all devices; unknown email → 404 |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -130,7 +132,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
 - Client JS bundle is **638 kB** (187 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
-- Resend's default sender (`onboarding@resend.dev`) only delivers to the Resend account owner's email until a domain is verified.
+- ⚠️ **Forgot password has no identity check:** anyone who knows an account's email can set its password. Accepted for local/demo use. **Must be revisited before deployment** (e.g. recovery code at signup, security question, or email verification).
 
 ## 6. Session Log
 
@@ -142,3 +144,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-17 | Phase 2 authentication: users + auth modules, 5 auth pages, tests 27/27 pass, build OK |
 | 2026-12-17 | Phase 3 pantry: pantry module, Groceries page + Add/Edit form, tests 59/59 pass, build OK |
 | 2026-12-17 | Phase 4 reminders: expiry module, dashboard counts, bell, login pop-up, tests 80/80 pass, build OK |
+| 2026-12-18 | Atlas connection verified; website moved to port 5180; Resend removed, forgot password now sets the password directly; tests 82/82 pass, build OK |

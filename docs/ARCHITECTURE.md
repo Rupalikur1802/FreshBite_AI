@@ -12,7 +12,7 @@
 | Database         | MongoDB Atlas (data, Atlas Search for BM25, Atlas Vector Search) |
 | Embeddings       | Gemini `gemini-embedding-001`, **1536 dims**, cosine        |
 | Recipe generation| Gemini Flash-Lite (free tier); model name set via `GEMINI_MODEL` env var |
-| Email            | Resend (password reset)                                    |
+| Email            | None: the app sends no emails (password reset is done on the page) |
 | Auth             | JWT in an **httpOnly cookie**, bcrypt password hashing     |
 
 ## 2. High-Level Diagram
@@ -30,10 +30,9 @@
                                                                       │       │       │         │
                                        ┌──────────────────────────────▼───────▼───────▼──┐   ┌──▼───────────┐
                                        │                MongoDB Atlas                    │   │  Gemini API  │
-                                       │  users · password_resets · groceries · recipes  │   │ embeddings + │
+                                       │  users · groceries · notifications · recipes    │   │ embeddings + │
                                        │  Atlas Search (BM25) · Vector Search (cosine)   │   │ Flash-Lite   │
                                        └─────────────────────────────────────────────────┘   └──────────────┘
-                                                      auth ──▶ Resend (reset emails)
 ```
 
 ## 3. Modular Monolith Layout
@@ -49,7 +48,7 @@ server/src/
 │   ├── utils/             # AppError, asyncHandler, date/timezone helpers
 │   └── ai/                # gemini client (embed, generate), vector normalize
 └── modules/
-    ├── auth/              # signup, login, logout, me, forgot/reset password
+    ├── auth/              # signup, login, logout, me, forgot password, change password
     ├── pantry/            # grocery CRUD, search
     ├── expiry/            # status computation, reminders/notifications
     └── recipes/           # hybrid search, AI generation, saved recipes
@@ -108,14 +107,11 @@ Every customer sees **only their own data**.
 
 **Current user** `GET /api/auth/me` → returns user (frontend calls this on load to restore the session).
 
-**Forgot password** `POST /api/auth/forgot-password { email }`
-1. Always respond `200 "If that email exists, a reset link was sent"` (no account enumeration).
-2. If the user exists: generate a random 32-byte token, store **SHA-256 hash** + `expiresAt = now + 15 min` in `password_resets`.
-3. Send `CLIENT_URL/reset-password?token=...` via **Resend**.
-
-**Reset password** `POST /api/auth/reset-password { token, password }`
-1. Hash the token → find an unused, unexpired record → update password hash.
-2. Mark the token used, increment `tokenVersion` (logs out all devices), send confirmation email.
+**Forgot password** `POST /api/auth/forgot-password { email, password, confirmPassword }` (no emails; decided 2026-12-18)
+1. Validate (same password rules as signup) → find the user by email, else `404 "No account found with this email"`.
+2. Hash the new password, increment `tokenVersion` (logs out all devices), clear the cookie.
+3. ⚠️ Anyone who knows an account's email can do this. Accepted for local/demo use; revisit before deployment
+   (e.g. a recovery code shown at signup, or email verification).
 
 ## 6. Data Models
 
@@ -125,10 +121,6 @@ User {
   timezone: String  // default "Asia/Kolkata"; can be set from browser at signup
   tokenVersion: Number (default 0),
   createdAt, updatedAt
-}
-
-PasswordReset {
-  userId, tokenHash (unique), expiresAt (TTL index), usedAt
 }
 
 GroceryItem {
@@ -232,12 +224,12 @@ User clicks "Get Recipes"
 
 | Module        | Endpoints |
 |---------------|-----------|
-| auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `POST /forgot-password` · `POST /reset-password` |
+| auth          | `POST /signup` · `POST /login` · `POST /logout` · `GET /me` · `POST /forgot-password` · `POST /change-password` · `POST /logout-all` |
 | pantry        | `GET/POST /api/groceries` · `GET/PUT/DELETE /api/groceries/:id` · `PATCH /api/groceries/:id/used` |
 | expiry        | `GET /api/groceries/summary` (counts) · notifications endpoints (section 8) |
 | recipes       | `POST /api/recipes/suggest` · `GET /api/recipes/search?q=` · `GET /api/recipes` (saved) |
 
-All except signup/login/forgot/reset require `requireAuth`.
+All except signup/login/logout/forgot-password require `requireAuth`.
 
 ## 12. Environment Variables (`server/.env`, never committed)
 
@@ -251,8 +243,6 @@ GEMINI_API_KEY=
 GEMINI_MODEL=            # free Flash-Lite model, e.g. confirm current name in Google AI Studio
 GEMINI_EMBED_MODEL=gemini-embedding-001
 EMBED_DIMENSIONS=1536
-RESEND_API_KEY=
-EMAIL_FROM=
 DEFAULT_TIMEZONE=Asia/Kolkata
 ```
 
