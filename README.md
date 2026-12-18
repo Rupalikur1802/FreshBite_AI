@@ -72,3 +72,26 @@ The production frontend build is generated in `client/dist`.
 - ✅ Recipe search: keywords + meaning (Atlas Search BM25 + Vector Search, merged with RRF). One-time setup: `npm run search:setup`.
 
 **Status: v1.0 complete** (127 tests passing). Details in `docs/PROJECT_STATUS.md`.
+
+## Screenshots
+Images live in the [`screenshots/`](screenshots/) folder.
+
+| Register | Login |
+|---|---|
+| ![Register](screenshots/register.png) | ![Login](screenshots/login.png) |
+
+| Dashboard | My Groceries |
+|---|---|
+| ![Dashboard](screenshots/dashboard.png) | ![Groceries](screenshots/groceries.png) |
+
+| Add item | Reminders |
+|---|---|
+| ![Add item](screenshots/add-item.png) | ![Reminders](screenshots/reminders.png) |
+
+| AI Recipes | Recipe search |
+|---|---|
+| ![AI Recipes](screenshots/recipes.png) | ![Recipe search](screenshots/search.png) |
+
+| Settings | |
+|---|---|
+| ![Settings](screenshots/settings.png) | |
