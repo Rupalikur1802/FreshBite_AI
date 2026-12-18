@@ -18,7 +18,8 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('7d'),
 
   // Needed from later phases; optional for now.
-  GEMINI_API_KEY: z.string().optional(),
+  // Never use the real key in tests: no quota spent, no network needed (tests mock the AI).
+  GEMINI_API_KEY: isTest ? z.any().transform(() => undefined) : z.string().optional(),
   // gemini-2.5-flash is no longer available to new users (checked 2026-12-18)
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
