@@ -69,3 +69,4 @@ The production frontend build is generated in `client/dist`.
 - ✅ Pantry: add, edit, mark used/discarded, restore and delete groceries; fresh / expiring soon / expired badges; search, filters and sorting.
 - ✅ Expiry reminders: dashboard counts and "use these first" list, bell icon with reminders, once-a-day pop-up for expiring/expired items.
 - ✅ AI recipes (Gemini): recipes from your own groceries, expiring items used first; diet and time options; save favourites, history.
+- ✅ Recipe search: keywords + meaning (Atlas Search BM25 + Vector Search, merged with RRF). One-time setup: `npm run search:setup`.

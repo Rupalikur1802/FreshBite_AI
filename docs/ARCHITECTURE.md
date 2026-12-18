@@ -207,24 +207,24 @@ Notes:
 ## 10. AI Recipe Suggestion Flow
 
 ```
-User clicks "Get recipes"                                  (built in Phase 5 ✅)
+User clicks "Get recipes"                          (Phase 5 ✅, RAG + fallback + embeddings Phase 6 ✅)
   → recipes.service.suggest(user, options)
      1. pantry.service.getActiveItems(user)       // active, non-expired, nearest expiry first
         none → 400 EMPTY_PANTRY (AI not called)
      2. "must use" = items the user picked, else the expiring-soon items
-     3. [Phase 6] hybridSearch(user, ingredient list) → similar recipes as context (RAG)
-     4. Gemini (GEMINI_MODEL, default gemini-3.5-flash-lite), system prompt + pantry + must-use + options
+     3. hybridSearch(user, pantry names) → up to 3 similar recipes as inspiration (RAG, best-effort)
+     4. Gemini (GEMINI_MODEL, default gemini-3.5-flash-lite), system prompt + pantry + must-use + inspiration + options
         → JSON via responseSchema: { recipes: [{ title, description, cuisine, dietTags,
           cookTimeMinutes, servings, ingredientsUsed, extraIngredients, steps[] }] }
+        AI_UNAVAILABLE and step 3 found recipes → return those with fallback: true
      5. zod-validate each recipe (drop malformed) → link used ingredients to pantry items
-        → save to the user's history (dedupe by contentHash) → return them
-        [Phase 6] also store embeddings
+        → embed new recipes (RETRIEVAL_DOCUMENT) → save to history (dedupe by contentHash) → return them
 ```
 
 - Code: `server/src/shared/ai/gemini.js` (client, 30 s timeout, error mapping), `server/src/modules/recipes/` (`prompt.js`, `service.js`).
 - Gemini API key exists **only on the server**. Grocery names are flattened to one line and the system prompt tells the model to treat them as data only.
 - Free-tier limits: `/api/recipes/suggest` is limited to 10/hour per user; a 429 from Gemini is shown as "The AI is busy right now".
-- [Phase 6] If the model fails, return the closest results from hybrid search alone (`fallback: true`).
+- If the model fails, the closest results from hybrid search are returned (`fallback: true`); not for 429, and never other users' recipes.
 
 ## 11. API Summary
 

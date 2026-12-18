@@ -174,6 +174,10 @@ One collection holds **both** user-specific AI recipes and the public seeded lib
 ```
 **Scope filter used by both searches:** `isPublic = true OR userId = <current user>`.
 
+Both indexes are **live on the `freshbite` database** (READY, 2026-12-18). The definitions live in
+`server/src/modules/recipes/searchIndexes.js`; `npm run search:setup` creates or updates them to match and waits until READY.
+They use 2 of the free tier's 3 search indexes. Seed recipes (Phase 7) need embeddings too: run `npm run embed:missing` after seeding.
+
 ### 3.6 `seed_batches`
 
 | Field          | Type     | Rules                                                |

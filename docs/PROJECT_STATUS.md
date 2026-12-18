@@ -3,8 +3,8 @@
 > The single place to see what is done, what is in progress and what comes next.
 > **Update this file at the end of every work session / milestone.**
 
-**Current phase:** Phase 5, AI Recipes ✅ → next: Phase 6, Hybrid Search
-**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders + AI recipes done
+**Current phase:** Phase 6, Hybrid Search ✅ → next: Phase 7, Recipe Seeding (or Phase 8, Testing & Polish)
+**Overall progress:** Design 100% · Build: setup + auth + pantry + reminders + AI recipes + hybrid search done
 
 Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️ Deferred
 
@@ -15,12 +15,12 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | #  | Milestone                                  | Status | Notes                                  |
 |----|--------------------------------------------|--------|----------------------------------------|
 | 0  | Planning & design docs                     | ✅     | Features, architecture, database, API   |
-| 1  | Project setup (server + client scaffold)   | ✅     | Atlas connection pending your `MONGO_URI` |
-| 2  | Authentication                             | ✅     | 24 auth/users tests pass               |
+| 1  | Project setup (server + client scaffold)   | ✅     | own `freshbite` database on Atlas      |
+| 2  | Authentication                             | ✅     | 34 auth/users tests pass (security question) |
 | 3  | Pantry: grocery CRUD                       | ✅     | 32 pantry tests pass (incl. data isolation) |
 | 4  | Expiry tracking & reminders                | ✅     | 21 expiry tests pass (incl. data isolation) |
 | 5  | AI recipes: Gemini generation              | ✅     | 18 recipe tests pass (Gemini mocked)   |
-| 6  | Search: hybrid BM25 + vector               | ⏳     | Atlas Search + Vector Search indexes   |
+| 6  | Search: hybrid BM25 + vector               | ✅     | 19 search tests; both Atlas indexes READY |
 | 7  | Recipe seeding pipeline                    | ⏸️     | deferred: seed later, design ready      |
 | 8  | Testing & polish                           | ⏳     |                                        |
 | 9  | Deployment                                 | ⏸️     | deferred: decided later                 |
@@ -75,18 +75,21 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 ### Phase 5: AI Recipes ✅
 - [x] Gemini client (`gemini-3.5-flash-lite` via `GEMINI_MODEL`, JSON responseSchema, 30 s timeout, error mapping)
 - [x] `/recipes/suggest` with expiring-first prioritisation, options (count, diet, max time, must-use), validation, pantry linking, dedupe
-- [ ] Search fallback when the AI fails *(moved to Phase 6: needs hybrid search)*
+- [x] Search fallback when the AI fails *(done in Phase 6)*
 - [x] Recipe history, save, delete
 - [x] Frontend: Recipes page (Suggestions / Saved / History), recipe cards with steps, "Get recipes" on dashboard + pop-up, nav link
 - [x] Tests: `tests/recipes.test.js` 18 (Gemini mocked, incl. data isolation)
 
-### Phase 6: Hybrid Search ⏳
-- [ ] Embeddings (`gemini-embedding-001`, 1536, normalized)
-- [ ] Atlas Search index `recipes_text` + Vector index `recipes_vector`
-- [ ] `/recipes/search` (hybrid / keyword / semantic, RRF)
+### Phase 6: Hybrid Search ✅
+- [x] Embeddings (`gemini-embedding-001`, 1536, L2-normalized), stored on save; `npm run embed:missing`
+- [x] Atlas Search index `recipes_text` + Vector index `recipes_vector`, `npm run search:setup` (both READY on `freshbite`)
+- [x] `/recipes/search` (hybrid / keyword / semantic, RRF, diet filters, scoped to public + own)
+- [x] RAG: similar recipes as inspiration in the suggest prompt; `fallback: true` when the AI fails
+- [x] Frontend: search box with Hybrid / Keywords / Meaning, diet filters, fallback note
+- [x] Tests: `tests/search.test.js` 19 (RRF, scope filters, isolation, fallback, embeddings; Atlas + Gemini faked)
 
 ### Phase 7: Seeding ⏸️
-- [ ] Seed runner + adapters + batches + rollback + `embed:missing`
+- [ ] Seed runner + adapters + batches + rollback *(`embed:missing` already exists)*
 
 ### Phase 8: Testing & Polish ⏳
 - [ ] Data isolation tests (user A cannot see user B)
@@ -124,7 +127,9 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-18 | **Forgot password secured with a security question** ("What was the name of your first school?", user's choice). Answer normalised + bcrypt-hashed; same 401 for wrong answer / unknown email / no answer; 5 wrong answers → 15-min lock per account |
 | 2026-12-18 | FreshBite uses its **own `freshbite` database** (it had been writing into `test`, shared with another app's `users`/`notifications`) |
 | 2026-12-18 | Recipe model: **`gemini-3.5-flash-lite`** (default in code). `gemini-2.5-flash` returns 404 "no longer available to new users" |
-| 2026-12-18 | Phase 5 generates from the pantry alone; RAG context + search fallback come with hybrid search in Phase 6 |
+| 2026-12-18 | Phase 5 generates from the pantry alone; RAG context + search fallback come with hybrid search in Phase 6 *(done)* |
+| 2026-12-18 | Search indexes are managed in code (`searchIndexes.js` + `npm run search:setup`), not by hand in the Atlas UI |
+| 2026-12-18 | Tests never use the real Gemini key (`GEMINI_API_KEY` ignored when `NODE_ENV=test`); Atlas Search stages are faked in tests |
 
 ## 4. Open Questions / Pending Decisions
 
@@ -138,7 +143,7 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 
 - Root `npm install` reports **10 audit vulnerabilities** (3 moderate, 1 high, 6 critical), not yet reviewed. Run `npm audit`.
 - npm's allow-scripts policy skipped install scripts for `@google/genai`, `protobufjs`, `esbuild`, `mongodb-memory-server`. Tests and build work; revisit if one misbehaves.
-- Client JS bundle is **661 kB** (191 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3, 638 kB in Phase 4; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
+- Client JS bundle is **670 kB** (193 kB gzipped), up from 341 kB in Phase 1, 588 kB in Phase 2, 619 kB in Phase 3, 638 kB in Phase 4, 661 kB in Phase 5; Vite warns above 500 kB. Not investigated yet (check lucide-react imports / code-split routes).
 - Password reset relies on a security question: much safer than email-only (fixed 2026-12-18), but answers can be guessed by people who know the user. Consider an emailed link or 2FA before a public launch.
 - Old FreshBite test data is still in the shared `test` database (`groceryitems`, `recipes`, `passwordresets`, and FreshBite documents in `users`/`notifications`); clean up carefully, as `users`/`notifications` belong to another app too.
 
@@ -155,3 +160,4 @@ Legend: ✅ Done · 🔄 In progress · ⏳ Not started · ⛔ Blocked · ⏸️
 | 2026-12-18 | Atlas connection verified; website moved to port 5180; Resend removed, forgot password now sets the password directly; tests 82/82 pass, build OK |
 | 2026-12-18 | Phase 5 AI recipes: Gemini client, recipes module, Recipes page + "Get recipes" buttons, tests 100/100 pass, build OK |
 | 2026-12-18 | Fixed GEMINI_MODEL in .env; moved to own `freshbite` database; security question for password reset, tests 108/108 pass, build OK |
+| 2026-12-18 | Phase 6 hybrid search: embeddings, Atlas indexes READY, `/recipes/search`, RAG + fallback, search UI, tests 127/127 pass, build OK |
