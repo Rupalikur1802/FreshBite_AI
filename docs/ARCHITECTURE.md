@@ -183,31 +183,25 @@ Notification {            // reminder history for the bell
 
 ## 9. Search: Hybrid BM25 + Cosine Similarity
 
-Two Atlas indexes on the `recipes` collection:
+*(Built in Phase 6 ✅.)* Two Atlas indexes on the `recipes` collection, defined in `server/src/modules/recipes/searchIndexes.js`
+(full JSON in DATABASE.md §3.5) and created/updated by **`npm run search:setup`** (waits until both are READY):
+- `recipes_text`: Atlas Search (BM25), `lucene.english` on `title` + `searchText`; filters `userId`, `isPublic`, `dietTags`.
+- `recipes_vector`: Atlas Vector Search, `embedding` 1536 dims cosine; filters `userId`, `isPublic`, `dietTags`.
 
-```jsonc
-// Atlas Search index "recipes_text" (BM25)
-{ "mappings": { "dynamic": false, "fields": {
-    "searchText": { "type": "string" }, "title": { "type": "string" },
-    "userId": { "type": "objectId" }, "isPublic": { "type": "boolean" } } } }
-
-// Atlas Vector Search index "recipes_vector"
-{ "fields": [
-  { "type": "vector", "path": "embedding", "numDimensions": 1536, "similarity": "cosine" },
-  { "type": "filter", "path": "userId" },
-  { "type": "filter", "path": "isPublic" } ] }
-```
-
-**Query flow** (`recipes.service.hybridSearch(userId, queryText)`):
-1. **Keyword (BM25):** `$search` on `searchText` → top 20, scoped to `userId` or `isPublic`.
-2. **Meaning (cosine):** embed `queryText` with `gemini-embedding-001` (`outputDimensionality: 1536`,
-   `taskType: RETRIEVAL_QUERY`) → **L2-normalize** → `$vectorSearch` → top 20, same scope filter.
+**Query flow** (`server/src/modules/recipes/search.js`):
+1. **Keyword (BM25):** `$search` compound on `title` (boost ×3) + `searchText` → top 20, filter **`userId = me` OR `isPublic`** (+ diet tags).
+2. **Meaning (cosine):** embed the query with `gemini-embedding-001` (`outputDimensionality: 1536`,
+   `taskType: RETRIEVAL_QUERY`) → **L2-normalize** → `$vectorSearch` (numCandidates 10× limit) → top 20, same scope filter.
 3. **Merge with Reciprocal Rank Fusion:** `score = Σ 1 / (60 + rank)` across both lists, then de-duplicate and take the top N.
+   If one side fails (e.g. Gemini down) the other side's results are used.
+4. Results are filtered again in code to "public or mine" (defence in depth), and `embedding` is never returned.
 
 Notes:
 - `gemini-embedding-001` defaults to 3072 dims; at 1536 the output is **not pre-normalized**, so we normalize
   before storing **and** before querying.
-- Documents are embedded with `taskType: RETRIEVAL_DOCUMENT`.
+- Documents are embedded with `taskType: RETRIEVAL_DOCUMENT` when they are saved (`server/src/shared/ai/embeddings.js`);
+  `npm run embed:missing` embeds any recipe without a vector (or with an old `embeddingModel`).
+- Tests never call Gemini or Atlas Search: `GEMINI_API_KEY` is ignored when `NODE_ENV=test`, and the search stages are faked.
 - Pantry item search (the groceries search box) uses simple BM25/regex only. No embeddings needed.
 
 ## 10. AI Recipe Suggestion Flow

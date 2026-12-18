@@ -336,21 +336,24 @@ Unknown fields are rejected (`400`). Rate limit: 10 per hour per user.
   "fallback": false
 } }
 ```
-- `fallback` is always `false` in Phase 5. From Phase 6, `true` will mean Gemini failed and the results come from hybrid search only.
-- Errors: `400 EMPTY_PANTRY` (no active, non-expired items; the AI is not called), `400 VALIDATION_ERROR`, `429 RATE_LIMITED` (our limit or Gemini's quota), `502 AI_UNAVAILABLE` (Gemini failed, timed out after 30 s, not configured, or returned no usable recipe).
+- **`fallback: true`**: Gemini failed (`AI_UNAVAILABLE`) but hybrid search found matching recipes (the user's own or public) for the pantry; those are returned instead of an error and are **not** re-saved. Never used for `429`.
+- Before calling Gemini, up to 3 similar recipes from hybrid search are added to the prompt as inspiration (best-effort; skipped if search fails).
+- Errors: `400 EMPTY_PANTRY` (no active, non-expired items; the AI is not called), `400 VALIDATION_ERROR`, `429 RATE_LIMITED` (our limit or Gemini's quota), `502 AI_UNAVAILABLE` (Gemini failed, timed out after 30 s, not configured, or returned no usable recipe, **and** there was nothing to fall back on).
 - Malformed recipes in the AI answer are dropped; the valid ones are returned.
-- Generated recipes are saved to the user's history (`isSaved: false`). The same recipe (same title + ingredients) is not stored twice.
+- Generated recipes are saved to the user's history (`isSaved: false`) with an embedding (`gemini-embedding-001`, 1536 dims). If embedding fails the recipe is still saved; `npm run embed:missing` fills it in later. The same recipe (same title + ingredients) is not stored twice.
 
-### GET `/recipes/search` 🔒 *(Phase 6, not built yet)*
-Hybrid search (BM25 + cosine, merged with RRF) over public recipes and the user's own.
+### GET `/recipes/search` 🔒
+Search over **public recipes and the user's own** (never other users' private recipes).
 | Query       | Values                                             | Default  |
 |-------------|----------------------------------------------------|----------|
 | `q`         | required, 2–200 chars (e.g. "spinach paneer quick") |          |
-| `mode`      | `hybrid`, `keyword`, `semantic`                    | `hybrid` |
-| `dietTags`  | comma-separated                                    |          |
+| `mode`      | `hybrid` (BM25 + cosine, merged with RRF), `keyword` (BM25 only), `semantic` (cosine only) | `hybrid` |
+| `dietTags`  | comma-separated, each one of `veg`, `vegan`, `jain`, `gluten_free` (all must match) |  |
 | `limit`     | 1–20                                               | `10`     |
 
-**200** `{ recipes: [ { ...recipe, "score": 0.032 } ] }`
+**200** `{ recipes: [ { ...recipe, "score": 0.032 } ] }`, best first. In `hybrid` the score is the RRF score; if one side fails (e.g. Gemini down for the query embedding), the other side's results are returned.
+Errors: `400 VALIDATION_ERROR`, `401`, `502 AI_UNAVAILABLE` (semantic mode when the query can't be embedded).
+Requires the Atlas indexes: run `npm run search:setup` once per database.
 
 ### GET `/recipes` 🔒
 The user's recipe history, newest first. `?saved=true&page=1&limit=20` (`limit` ≤ 50). **200** paginated `{ recipes }`.
